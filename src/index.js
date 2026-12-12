@@ -38,7 +38,10 @@ async function handleReportsGet(env) {
   ).bind(since, since).all();
   return json({
     serverTime: Date.now(),
-    reports: (results || []).map((r) => ({ cafeId: r.cafe_id, status: r.status, ts: r.created_at })),
+    // Hide reports for cafes that have since closed; they are no longer current.
+    reports: (results || [])
+      .filter((r) => isCafeOpen(r.cafe_id))
+      .map((r) => ({ cafeId: r.cafe_id, status: r.status, ts: r.created_at })),
   });
 }
 

@@ -1,17 +1,24 @@
 name = "campus-cafe-radar"
-pages_build_output_dir = "./public"
+main = "src/index.js"
 compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Static frontend served by Workers static assets; /api/* runs the Worker first.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
 
 # D1 database for seat reports. Replace database_id with the ID printed by
 # `wrangler d1 create campus-cafe-radar` for local Wrangler deployments.
-# (The deployed Cloudflare Pages project binds DB in the Dashboard/API;
+# (The deployed Worker binds DB via the Cloudflare API;
 #  this file intentionally contains no secrets.)
 [[d1_databases]]
 binding = "DB"
 database_name = "campus-cafe-radar"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
-# CARTO Voyager API key: set as a Cloudflare secret named CARTO_API_KEY
-# (Workers & Pages -> campus-cafe-radar -> Settings -> Environment variables).
+# CARTO Voyager API key: set as a Worker secret named CARTO_API_KEY
+# (Workers & Pages -> campus-cafe-radar (Worker) -> Settings -> Variables and Secrets).
 # NEVER commit the key to this repository. Without it, the tile proxy
 # falls back to OpenStreetMap standard tiles.

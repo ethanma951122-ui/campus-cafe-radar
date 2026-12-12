@@ -34,8 +34,9 @@ OpenStreetMap fallback 時為 © OpenStreetMap contributors（前端依 `/api/he
    未設定時圖磚代理自動改用 OpenStreetMap 標準圖磚，地圖仍可正常顯示
    （CARTO `light_all` 無 key 時會回傳「API KEY REQUIRED」圖磚，不能當 fallback）；
    設定 secret 並重新部署後自動切換為 Voyager。
-4. GitHub 自動部署（Workers Builds）尚未連接：目前部署由 Muse 透過 Cloudflare API 執行，
-   push 到 GitHub 不會自動更新網站。要啟用請在 Dashboard 的 Worker 設定中連接此 repo。
+4. GitHub 自動部署（Workers Builds）已連接：push 到 `main` 會自動建置並部署
+   （root directory `/`、build command 留空、deploy command `npx wrangler deploy`）。
+   `keep_vars = true` 會保留 Dashboard 設定的變數；secret 永遠保留且不進 repo。
 
 ## 本機開發
 

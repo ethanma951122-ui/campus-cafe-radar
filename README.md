@@ -1,14 +1,48 @@
 # 校園咖啡廳雷達 | Campus Cafe Radar
 
-台大公館周邊適合讀書的 15 間咖啡廳：地圖、營業時間／剩餘時間、讀書情境篩選
-（深夜爆肝／插座多／小組討論／有鹹食）、即時空位回報（2 小時有效、15 分鐘冷卻、30 秒同步）與 Demo 模式。
+台大公館周邊適合讀書的 **25 間**咖啡廳：互動地圖、店家詳情（介紹／風格標籤／招牌低消／
+潛在避坑／Cafe Nomad 讀書條件評分）、搜尋、只看營業中、排序（評分／打烊最晚／還能待最久）、
+讀書情境一鍵篩選（深夜爆肝／插座多／小組討論／有鹹食／不限時／安靜）、
+「現在去還能待多久」剩餘時間、即時空位回報（2 小時有效、15 分鐘冷卻、30 秒同步）與 Demo 模式。
 
 網站（Cloudflare Worker）：https://campus-cafe-radar.ethanma951122.workers.dev/
 舊網址 https://campus-cafe-radar.pages.dev/ 會轉址到 Worker 網址。
 
+## 與企劃書（第 32 組）的對照
+
+| 企劃功能 | 實作 |
+| --- | --- |
+| 咖啡廳介紹文章、圖片、線上評論、地圖導航、空位回報 | 每間店有詳情頁（介紹、風格標籤、招牌／低消、避坑卡、Cafe Nomad 評分、整週營業時間、空位回報按鈕）；圖片以依風格設計的漸層圖像標題呈現（不冒用店家照片），實際照片與評論連到 Google Maps；導航按鈕連到 Google Maps 路線規劃 |
+| 資料自動收集：Cafe Nomad API 基礎欄位（插座、限時、安靜度、座標） | `scripts/fetch_cafe_nomad.py` 抓公開 API、依與台大距離篩選、去重清理，輸出 `data/cafe_nomad_ntu.json`；網站卡片／詳情頁顯示比對到的 socket／limited_time／quiet／wifi／seat，並註明社群資料可能過時 |
+| 爬蟲補充 PTT／食記／評論（飲品、鹹食、環境） | `scripts/crawl_reviews.py`（requests + BeautifulSoup4）抓使用者提供的文章網址、抽取內文成 `data/reviews/*.txt`；請遵守各站 robots.txt 與使用條款，不轉載全文 |
+| AI 結構化與避坑（風格標籤、招牌／低消、一句話介紹、避坑卡） | `scripts/ai_structure.py` 內含 prompt 與 JSON schema，規則為「原文沒寫就填待確認、不可捏造」；無 API key 時產出可貼到 Gemini／ChatGPT／Claude 的 prompt 檔，不產生假 AI 輸出；有自己的 key（環境變數，勿 commit）時直接產出結構化 JSON。網站上的風格標籤／一句話介紹／避坑卡即依此 schema 整理，未查證欄位標「待確認」 |
+| 互動地圖：即時空位回報（近 2 小時）、情境篩選、剩餘時間 | Leaflet 地圖 + 圖釘依空位狀態變色；篩選含深夜爆肝／小組討論／有鹹食（宵夜續命）／插座多／不限時／安靜；卡片與詳情頁顯示「現在去還能待多久」（含跨夜營業） |
+| 目標清單約 25–30 間 | 目前 25 間（原 15 間 + 新增 10 間：人性空間新生南路店、欒樹下書房/咖啡、小公館Cafe、Stoppage Time 補時、Melbourne Press Cafe、路燈咖啡師大店、布拉格咖啡館、後台 Backstage Café、璞豆咖啡.日常、羊跳蚤）。已歇業店家（如海邊的卡夫卡公館店、路燈咖啡公館店、h*ours cafe、彼克蕾）不收錄；來源矛盾處保留警告 |
+
+工具對照：Python requests／BeautifulSoup4／pandas／json（`scripts/`）、
+Gemini／ChatGPT／Claude（AI 結構化 prompt）、Leaflet.js 地圖、
+GitHub + Cloudflare Workers（取代企劃的 GitHub Pages + Google Forms/Sheets：
+空位回報改存 Cloudflare D1，key 只放伺服器端 secret）。
+
+## 資料管線怎麼跑
+
+```bash
+pip install -r scripts/requirements.txt
+# 1) Cafe Nomad 基礎資料（免 key）→ data/cafe_nomad_ntu.json
+python3 scripts/fetch_cafe_nomad.py --radius-km 1.6
+# 2) 爬評論／食記（自行提供網址）→ data/reviews/<店名>.txt
+python3 scripts/crawl_reviews.py --cafe "未央咖啡店" <文章網址>
+# 3) AI 結構化（無 key 產 prompt 檔；有 key 產 JSON）
+python3 scripts/ai_structure.py --cafe "未央咖啡店" --input data/reviews/未央咖啡店.txt
+```
+
+注意：Cafe Nomad 為社群回報資料，可能過時（舊店名、已歇業仍收錄、地址略有出入）；
+新增店家前請再用公開來源交叉核對營業狀態與時間，矛盾處在卡片保留警告，不要寫死。
+
 ## 架構
 
-- `public/index.html` — 前端（Leaflet 地圖 + 咖啡廳卡片），咖啡廳資料在檔案內的 `CAFES` 陣列。
+- `public/index.html` — 前端（Leaflet 地圖 + 咖啡廳卡片 + 詳情頁），資料在檔案內的 `CAFES` 陣列
+  （含 `style`／`intro`／`signature`／`pitfalls`／`nomad` 結構化欄位）。
   以 Workers static assets 託管（`wrangler.toml` 的 `[assets]`，binding 為 `ASSETS`）。
 - `src/index.js` — Cloudflare Worker：
   - `GET /api/reports`、`POST /api/reports` — 空位回報，存 Cloudflare D1（binding `DB`）。
@@ -17,6 +51,7 @@
   - `GET /api/health` — 檢查 Voyager key 與 DB 是否已設定（不洩漏 key）。
   - 其他路徑交給 static assets。
 - `schema.sql` — D1 資料表。
+- `scripts/`、`data/` — 資料收集／爬蟲／AI 結構化管線與範例輸出（見上）。
 - `wrangler.toml` — Workers 設定（不含任何 secret；D1 `database_id` 為非機密識別碼，
   讓 Workers Builds 能綁定既有資料庫；`keep_vars = true` 保留 Dashboard 設定的變數）。
 
@@ -37,6 +72,7 @@ OpenStreetMap fallback 時為 © OpenStreetMap contributors（前端依 `/api/he
 4. GitHub 自動部署（Workers Builds）已連接：push 到 `main` 會自動建置並部署
    （root directory `/`、build command 留空、deploy command `npx wrangler deploy`）。
    `keep_vars = true` 會保留 Dashboard 設定的變數；secret 永遠保留且不進 repo。
+   改網站內容／程式請改 GitHub 並 push `main`；key 與設定才去 Cloudflare Dashboard。
 
 ## 本機開發
 
@@ -51,5 +87,6 @@ npx wrangler dev
 歡迎 fork 後送 Pull Request，或請 repo 擁有者在 Settings → Collaborators 加入協作者。
 Cloudflare 端可邀請協作者為此 Worker 的 Individual Workers Editor，
 權限只限這個 Worker，不會開放帳號內其他專案。
-新增／修改咖啡廳請編輯 `public/index.html` 的 `CAFES` 陣列，並附上資料來源；
+新增／修改咖啡廳請編輯 `public/index.html` 的 `CAFES` 陣列（新店 id 需同步加進
+`src/index.js` 的 `CAFE_IDS` 白名單，空位回報才會接受），並附上資料來源；
 營業時間等資訊若來源互相矛盾，請保留卡片上的警告文字，不要直接寫死。

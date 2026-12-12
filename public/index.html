@@ -9,65 +9,94 @@
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f3ee;color:#2b2620}
 header{padding:14px 18px;background:#fff;border-bottom:1px solid #e5ddd2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 h1{font-size:20px;margin:0}.sub{font-size:12px;color:#8a7f70}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 18px 0}
+.toolbar input[type=search]{flex:1;min-width:160px;padding:9px 12px;border:1px solid #d8cbb8;border-radius:999px;font-size:14px}
+.toolbar select{padding:8px;border:1px solid #d8cbb8;border-radius:999px;background:#fff;font-size:14px;min-height:36px}
+.toolbar label{font-size:14px;display:flex;gap:5px;align-items:center}
 .filters{display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px}
 button{border:1px solid #d8cbb8;background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font-size:14px;min-height:36px}
 button.active{background:#7a4b21;color:#fff;border-color:#7a4b21}
-.layout{display:flex;gap:0;height:calc(100vh - 150px);min-height:480px}
+.layout{display:flex;gap:0;height:calc(100vh - 210px);min-height:440px}
 #list{width:420px;max-width:45vw;overflow-y:auto;padding:6px 14px 20px}
 #map{flex:1;min-height:300px}
 .card{background:#fff;border:1px solid #e5ddd2;border-radius:14px;padding:14px;margin:10px 0;cursor:pointer}
 .card.highlight{outline:2px solid #c98a3d}
 .card h2{font-size:16px;margin:0 0 4px}.addr{font-size:12px;color:#8a7f70}
 .tags{margin:8px 0}.tag{display:inline-block;background:#f1e7d7;border-radius:999px;padding:2px 9px;font-size:12px;margin:2px 3px 2px 0}
+.tag.style{background:#e7eef5}
 .warn{background:#fff3d6;border:1px solid #ecd28a;border-radius:8px;padding:6px 9px;font-size:12px;margin:8px 0}
 .limit{background:#fde2e2;border-color:#f0b4b4;font-weight:700}
 .open{color:#1e7d32;font-weight:700}.closed{color:#b3261e;font-weight:700}
 .report{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.report button{flex:1;font-size:13px;padding:6px 4px}
 .status{font-size:13px;margin-top:8px}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2b2620;color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:9999;font-size:14px}
+.detailBtn{margin-top:10px;width:100%}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2b2620;color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:10001;font-size:14px;max-width:90vw;text-align:center}
 .pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#modalBg{position:fixed;inset:0;background:rgba(30,24,18,.55);display:none;z-index:10000;overflow-y:auto;padding:18px 12px}
+#modal{background:#fff;max-width:640px;margin:0 auto;border-radius:18px;overflow:hidden}
+.hero{padding:26px 22px;color:#fff;position:relative}
+.hero .initial{font-size:44px;font-weight:800;opacity:.95}
+.hero h2{margin:6px 0 2px;font-size:22px}
+.hero .addr{color:rgba(255,255,255,.9)}
+#closeModal{position:absolute;top:12px;right:12px;border:none;background:rgba(255,255,255,.9)}
+.modalBody{padding:16px 22px 22px;font-size:14px;line-height:1.65}
+.modalBody h3{font-size:15px;margin:16px 0 6px}
+.scoreRow{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}
+.scoreRow .lab{width:52px}.bar{flex:1;height:8px;background:#eee3d2;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:#c98a3d}
+.pitfall{background:#fff3d6;border:1px solid #ecd28a;border-radius:10px;padding:8px 12px;margin:6px 0}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.links a{border:1px solid #d8cbb8;border-radius:999px;padding:8px 14px;text-decoration:none;color:#7a4b21;font-size:14px;background:#fff}
+.src{font-size:12px;color:#8a7f70;margin-top:14px}
+table.hours{border-collapse:collapse;font-size:13px}table.hours td{padding:2px 14px 2px 0}
 @media(max-width:760px){.layout{flex-direction:column;height:auto}#map{order:-1;height:320px;flex:none}#list{width:100%;max-width:none;overflow:visible}}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>☕ 校園咖啡廳雷達 | Campus Cafe Radar</h1><div class="sub">台大公館周邊適合讀書的 15 間咖啡廳 · 空位回報 2 小時內有效</div></div>
+  <div><h1>☕ 校園咖啡廳雷達 | Campus Cafe Radar</h1><div class="sub">台大公館周邊適合讀書的 25 間咖啡廳 · 空位回報 2 小時內有效 · 點卡片看詳情</div></div>
   <button id="demoBtn" onclick="toggleDemo()">Demo 模式：關</button>
 </header>
+<div class="toolbar">
+  <input type="search" id="search" placeholder="搜尋店名、地址、風格…" oninput="render()">
+  <label><input type="checkbox" id="openNow" onchange="render()"> 只看營業中</label>
+  <select id="sort" onchange="render()">
+    <option value="default">排序：預設</option>
+    <option value="rating">排序：評分高→低</option>
+    <option value="close">排序：打烊最晚</option>
+    <option value="remain">排序：還能待最久</option>
+  </select>
+</div>
 <div class="filters" id="filters"></div>
 <div class="layout"><div id="list"></div><div id="map"></div></div>
+<div id="modalBg" onclick="if(event.target===this)closeDetail()"><div id="modal"></div></div>
 <div id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // hours: index 0=Sunday .. 6=Saturday, [open, close] in hours, close may exceed 24 (25 = 01:00 next day), null = closed
-const CAFES=[
-{id:"cafe_01",name:"未央咖啡店",addr:"大安區四維路208巷10號",lat:25.0252,lng:121.5468,rating:4.4,tags:["深夜爆肝","插座多","有鹹食"],hours:[[13,25],[13,25],[13,25],[13,25],[13,25],[13,25],[13,25]],note:"深夜營業到凌晨 1 點"},
-{id:"cafe_02",name:"AGCT apartment",addr:"大安區溫州街49巷2-2號3樓",lat:25.0205,lng:121.5335,rating:4.5,tags:["小組討論","插座多","有鹹食"],hours:[[12,20],null,null,[12,20],[12,20],[12,22],[12,22]],note:"週一、週二公休"},
-{id:"cafe_03",name:"Picnic Cafe 野餐咖啡",addr:"大安區溫州街75號",lat:25.0191,lng:121.5328,rating:4.4,tags:["深夜爆肝","有鹹食","插座多"],hours:[[12,23],[13,23],[13,23],[13,23],[13,23],[13,23],[12,23]],note:"營業到 23:00"},
-{id:"cafe_04",name:"Flügel Studio",addr:"大安區辛亥路一段34巷3號",lat:25.0218,lng:121.5295,rating:4.5,tags:["小組討論"],hours:[[13,19],[14,19],[14,19],[14,19],[14,19],[14,19],[13,19]],note:"下午茶時段，19:00 打烊"},
-{id:"cafe_05",name:"湛盧咖啡 台大館",addr:"大安區羅斯福路三段283巷14弄16號",lat:25.0198,lng:121.5339,rating:4.3,tags:["小組討論","插座多","有鹹食"],hours:[[10,21.5],[10,21.5],[10,21.5],[10,21.5],[10,21.5],[10,21.5],[10,21.5]],note:"每日 10:00–21:30"},
-{id:"cafe_06",name:"聞山咖啡台大店",addr:"大安區新生南路三段56巷11-1號",lat:25.02048,lng:121.533504,rating:4.6,tags:["插座多"],hours:[[12,20],[12,20],[12,20],[12,20],[12,20],[12,20],[12,20]],note:"安靜、不限時；只有甜點",warn:"每月最後一個週四可能公休，出發前請確認"},
-{id:"cafe_07",name:"靈感咖啡 Vegan Coffee Shop",addr:"大安區新生南路三段84-6號3樓",lat:25.01888,lng:121.53342,rating:4.6,tags:["插座多"],hours:[[11,19],null,null,[11,19],[11,19],[11,19],[11,19]],note:"安靜；週一、週二公休",warn:"客滿時可能限時 2.5 小時，插座座位有限"},
-{id:"cafe_08",name:"也好珈琲營業所 Yehow Coffee",addr:"大安區新生南路三段60巷1號",lat:25.020141,lng:121.533621,rating:4.7,tags:["插座多","有鹹食"],hours:[[10,21],[10,21],[10,21],[10,21],[10,21],[10,21],[10,21]],note:"安靜、不限時；店小易滿，較不適合討論"},
-{id:"cafe_09",name:"達文西咖啡台大旗艦店（溫州店）",addr:"大安區溫州街58巷2號1樓",lat:25.02063,lng:121.53294,rating:4.5,tags:["插座多","小組討論","有鹹食"],hours:[[10,18.5],[10,18.5],[10,18.5],[10,18.5],[10,18.5],[10,18.5],[10,18.5]],note:"空間寬敞；週末可能限時 2 小時",warn:"來源對週一是否公休說法不一，出發前請確認"},
-{id:"cafe_10",name:"ALL DAY ROASTING COMPANY 師大店",addr:"中正區師大路177號",lat:25.02067,lng:121.526735,rating:4.4,tags:["插座多","小組討論","有鹹食"],hours:[[7.5,22.5],[7.5,22.5],[7.5,22.5],[7.5,22.5],[7.5,22.5],[7.5,22.5],[7.5,22.5]],note:"不限時；平日約 14:00 易客滿，Wi-Fi 可能不穩"},
-{id:"cafe_11",name:"半路咖啡 Halfway Cafe",addr:"大安區羅斯福路三段269巷51弄9號",lat:25.020138,lng:121.531603,rating:4.3,tags:["深夜爆肝","插座多","有鹹食","小組討論"],hours:[[14,24],[14,24],null,[12,24],[12,24],[12,24],[14,24]],note:"營業到午夜、不限時；週二公休，音樂與聊天聲可能較大"},
-{id:"cafe_12",name:"葉子咖啡",addr:"大安區羅斯福路三段283巷14弄16-1號",lat:25.018315,lng:121.532604,rating:4.1,tags:["深夜爆肝","插座多"],hours:[[12,22],[12,23],[12,23],[12,23],[12,23],[12,23],[12,22]],note:"開到 22:00–23:00",warn:"來源對營業時間與座標說法不一，出發前請確認"},
-{id:"cafe_13",name:"Rebirth Cafe & Restaurant",addr:"大安區溫州街48巷2號",lat:25.021369,lng:121.532952,rating:4.2,tags:["深夜爆肝","有鹹食"],hours:[[14,26],[14,26],[14,26],[14,26],[14,26],[14,26],[14,26]],note:"開到凌晨 2 點，本清單最晚",warn:"來源對開店時間（14:00／15:00）說法不一，插座狀況未確認"},
-{id:"cafe_14",name:"米米咖啡 Mimi's Cafe",addr:"中正區羅斯福路三段284巷15號",lat:25.015896,lng:121.531532,rating:4.3,tags:["插座多","小組討論","有鹹食"],hours:[[11,22],[12,22],[12,22],[12,22],[12,22],[12,22],[11,22]],note:"有輕食；週末／客滿可能限時 2 小時，座位有限"},
-{id:"cafe_15",name:"銅樂咖啡 Brass Joy",addr:"大安區新生南路三段96號",lat:25.017215,lng:121.533141,rating:4.2,tags:["小組討論","有鹹食","插座多"],hours:[[9.5,21],[10,21],[10,21],[10,21],[10,21],[10,21],[9.5,21]],note:"午餐時段較吵",warn:"⚠️ 限時 90 分鐘，不適合長時間讀書",limit:true}
-];
-const FILTERS=["全部店家","深夜爆肝","插座多","小組討論","有鹹食"];
+// nomad: Cafe Nomad public API community data (socket/limited_time/quiet/wifi/seat), may be stale; absent = not listed
+const CAFES=[{"id": "cafe_01", "name": "未央咖啡店", "addr": "大安區四維路208巷10號", "lat": 25.0252, "lng": 121.5468, "rating": 4.4, "tags": ["深夜爆肝", "插座多", "有鹹食"], "hours": [[13, 25], [13, 25], [13, 25], [13, 25], [13, 25], [13, 25], [13, 25]], "note": "深夜營業到凌晨 1 點", "style": ["深夜", "文青"], "intro": "開到凌晨一點的深夜咖啡店，適合趕報告到半夜。", "signature": "招牌／低消：待確認", "pitfalls": ["深夜時段人可能較多"], "nomad": {"socket": "yes", "limited": "no", "quiet": 4, "wifi": 5, "seat": 4}}, {"id": "cafe_02", "name": "AGCT apartment", "addr": "大安區溫州街49巷2-2號3樓", "lat": 25.0205, "lng": 121.5335, "rating": 4.5, "tags": ["小組討論", "插座多", "有鹹食"], "hours": [[12, 20], null, null, [12, 20], [12, 20], [12, 22], [12, 22]], "note": "週一、週二公休", "style": ["公寓老宅", "溫州街"], "intro": "溫州街公寓三樓的咖啡空間，適合小組討論。", "signature": "招牌／低消：待確認", "pitfalls": ["週一、週二公休", "Cafe Nomad 安靜度評分較低，討論聲可能較大"], "nomad": {"socket": "maybe", "limited": "maybe", "quiet": 2.5, "wifi": 3.5, "seat": 2.5}}, {"id": "cafe_03", "name": "Picnic Cafe 野餐咖啡", "addr": "大安區溫州街75號", "lat": 25.0191, "lng": 121.5328, "rating": 4.4, "tags": ["深夜爆肝", "有鹹食", "插座多"], "hours": [[12, 23], [13, 23], [13, 23], [13, 23], [13, 23], [13, 23], [12, 23]], "note": "營業到 23:00", "style": ["溫州街小店"], "intro": "溫州街上開到 23:00 的小店，有鹹食可續命。", "signature": "招牌／低消：待確認", "pitfalls": ["座位數評分中等，尖峰可能客滿"], "nomad": {"socket": "yes", "limited": "no", "quiet": 4, "wifi": 5, "seat": 3.5}}, {"id": "cafe_04", "name": "Flügel Studio", "addr": "大安區辛亥路一段34巷3號", "lat": 25.0218, "lng": 121.5295, "rating": 4.5, "tags": ["小組討論"], "hours": [[13, 19], [14, 19], [14, 19], [14, 19], [14, 19], [14, 19], [13, 19]], "note": "下午茶時段，19:00 打烊", "style": ["手作甜點", "生活感"], "intro": "以手作家常甜點聞名的下午茶咖啡店。", "signature": "招牌：手作甜點（依當日供應）；低消待確認", "pitfalls": ["19:00 就打烊，不適合晚間讀書", "插座狀況未確認"], "nomad": {"socket": "", "limited": "", "quiet": 3, "wifi": 4, "seat": 2.5}}, {"id": "cafe_05", "name": "湛盧咖啡 台大館", "addr": "大安區羅斯福路三段283巷14弄16號", "lat": 25.0198, "lng": 121.5339, "rating": 4.3, "tags": ["小組討論", "插座多", "有鹹食"], "hours": [[10, 21.5], [10, 21.5], [10, 21.5], [10, 21.5], [10, 21.5], [10, 21.5], [10, 21.5]], "note": "每日 10:00–21:30", "style": ["連鎖", "明亮"], "intro": "台大旁的連鎖咖啡館，營業時間穩定。", "signature": "招牌／低消：待確認", "pitfalls": ["Cafe Nomad 安靜度評分較低", "Cafe Nomad 地址與本站略有出入，資料可能較舊"], "nomad": {"socket": "maybe", "limited": "", "quiet": 2, "wifi": 4, "seat": 2.5}}, {"id": "cafe_06", "name": "聞山咖啡台大店", "addr": "大安區新生南路三段56巷11-1號", "lat": 25.02048, "lng": 121.533504, "rating": 4.6, "tags": ["插座多"], "hours": [[12, 20], [12, 20], [12, 20], [12, 20], [12, 20], [12, 20], [12, 20]], "note": "安靜、不限時；只有甜點", "style": ["安靜", "書卷"], "intro": "安靜不限時的自家烘焙咖啡，適合專心讀書。", "signature": "招牌：自家烘焙咖啡；低消待確認", "pitfalls": ["只有甜點，沒有鹹食", "每月最後一個週四可能公休"], "warn": "每月最後一個週四可能公休，出發前請確認", "nomad": {"socket": "maybe", "limited": "no", "quiet": 5, "wifi": 5, "seat": 4}}, {"id": "cafe_07", "name": "靈感咖啡 Vegan Coffee Shop", "addr": "大安區新生南路三段84-6號3樓", "lat": 25.01888, "lng": 121.53342, "rating": 4.6, "tags": ["插座多"], "hours": [[11, 19], null, null, [11, 19], [11, 19], [11, 19], [11, 19]], "note": "安靜；週一、週二公休", "style": ["純素", "明亮", "安靜"], "intro": "純素咖啡店，環境安靜，適合長時間專注。", "signature": "招牌：純素餐飲；低消待確認", "pitfalls": ["客滿時可能限時 2.5 小時", "插座座位有限", "週一、週二公休"], "warn": "客滿時可能限時 2.5 小時，插座座位有限", "nomad": {"socket": "yes", "limited": "no", "quiet": 5, "wifi": 5, "seat": 5}}, {"id": "cafe_08", "name": "也好珈琲營業所 Yehow Coffee", "addr": "大安區新生南路三段60巷1號", "lat": 25.020141, "lng": 121.533621, "rating": 4.7, "tags": ["插座多", "有鹹食"], "hours": [[10, 21], [10, 21], [10, 21], [10, 21], [10, 21], [10, 21], [10, 21]], "note": "安靜、不限時；店小易滿，較不適合討論", "style": ["日系", "安靜"], "intro": "安靜不限時的小店，適合一個人讀書。", "signature": "招牌／低消：待確認", "pitfalls": ["店小易滿", "太安靜，不適合小組討論", "Cafe Nomad 仍以舊店名「亞舍咖啡」收錄"], "nomad": {"socket": "yes", "limited": "no", "quiet": 5, "wifi": 5, "seat": 5}}, {"id": "cafe_09", "name": "達文西咖啡台大旗艦店（溫州店）", "addr": "大安區溫州街58巷2號1樓", "lat": 25.02063, "lng": 121.53294, "rating": 4.5, "tags": ["插座多", "小組討論", "有鹹食"], "hours": [[10, 18.5], [10, 18.5], [10, 18.5], [10, 18.5], [10, 18.5], [10, 18.5], [10, 18.5]], "note": "空間寬敞；週末可能限時 2 小時", "style": ["寬敞", "明亮"], "intro": "空間寬敞的溫州街咖啡店，適合小組討論。", "signature": "招牌／低消：待確認", "pitfalls": ["週末可能限時 2 小時", "週一是否公休來源不一", "Cafe Nomad 仍以舊店名「OD Café」收錄"], "warn": "來源對週一是否公休說法不一，出發前請確認", "nomad": {"socket": "yes", "limited": "maybe", "quiet": 4, "wifi": 3.5, "seat": 4.5}}, {"id": "cafe_10", "name": "ALL DAY ROASTING COMPANY 師大店", "addr": "中正區師大路177號", "lat": 25.02067, "lng": 121.526735, "rating": 4.4, "tags": ["插座多", "小組討論", "有鹹食"], "hours": [[7.5, 22.5], [7.5, 22.5], [7.5, 22.5], [7.5, 22.5], [7.5, 22.5], [7.5, 22.5], [7.5, 22.5]], "note": "不限時；平日約 14:00 易客滿，Wi-Fi 可能不穩", "style": ["烘豆", "工業風", "明亮"], "intro": "早上 7:30 就開、不限時的烘豆咖啡店。", "signature": "招牌：自家烘焙咖啡（有來源稱黑咖啡可續杯，待確認）；低消待確認", "pitfalls": ["平日約 14:00 易客滿", "Wi-Fi 可能不穩", "Cafe Nomad 未收錄師大店分店資料"]}, {"id": "cafe_11", "name": "半路咖啡 Halfway Cafe", "addr": "大安區羅斯福路三段269巷51弄9號", "lat": 25.020138, "lng": 121.531603, "rating": 4.3, "tags": ["深夜爆肝", "插座多", "有鹹食", "小組討論"], "hours": [[14, 24], [14, 24], null, [12, 24], [12, 24], [12, 24], [14, 24]], "note": "營業到午夜、不限時；週二公休，音樂與聊天聲可能較大", "style": ["復古", "音樂"], "intro": "開到午夜、不限時的復古咖啡店。", "signature": "招牌／低消：待確認", "pitfalls": ["音樂與聊天聲可能較大", "週二公休"], "nomad": {"socket": "yes", "limited": "no", "quiet": 4, "wifi": 5, "seat": 4}}, {"id": "cafe_12", "name": "葉子咖啡", "addr": "大安區羅斯福路三段283巷14弄16-1號", "lat": 25.018315, "lng": 121.532604, "rating": 4.1, "tags": ["深夜爆肝", "插座多"], "hours": [[12, 22], [12, 23], [12, 23], [12, 23], [12, 23], [12, 23], [12, 22]], "note": "開到 22:00–23:00", "style": ["巷弄小店"], "intro": "羅斯福路巷弄裡開到深夜的小店。", "signature": "招牌／低消：待確認", "pitfalls": ["營業時間與座標來源不一", "鹹食供應未確認"], "warn": "來源對營業時間與座標說法不一，出發前請確認", "nomad": {"socket": "yes", "limited": "", "quiet": 3, "wifi": 5, "seat": 4}}, {"id": "cafe_13", "name": "Rebirth Cafe & Restaurant", "addr": "大安區溫州街48巷2號", "lat": 25.021369, "lng": 121.532952, "rating": 4.2, "tags": ["深夜爆肝", "有鹹食"], "hours": [[14, 26], [14, 26], [14, 26], [14, 26], [14, 26], [14, 26], [14, 26]], "note": "開到凌晨 2 點，本清單最晚", "style": ["深夜", "餐酒"], "intro": "開到凌晨 2 點，是清單中打烊最晚的店。", "signature": "招牌／低消：待確認", "pitfalls": ["開店時間來源不一（14:00／15:00）", "插座狀況未確認", "一人作業時出餐可能較慢", "Cafe Nomad 未收錄此店"], "warn": "來源對開店時間（14:00／15:00）說法不一，插座狀況未確認"}, {"id": "cafe_14", "name": "米米咖啡 Mimi's Cafe", "addr": "中正區羅斯福路三段284巷15號", "lat": 25.015896, "lng": 121.531532, "rating": 4.3, "tags": ["插座多", "小組討論", "有鹹食"], "hours": [[11, 22], [12, 22], [12, 22], [12, 22], [12, 22], [12, 22], [11, 22]], "note": "有輕食；週末／客滿可能限時 2 小時，座位有限", "style": ["溫馨"], "intro": "有輕食的溫馨小店，適合短時間討論。", "signature": "招牌／低消：待確認", "pitfalls": ["週末／客滿可能限時 2 小時", "座位有限", "Cafe Nomad Wi-Fi 評分較低"], "nomad": {"socket": "", "limited": "", "quiet": 3, "wifi": 2, "seat": 4}}, {"id": "cafe_15", "name": "銅樂咖啡 Brass Joy", "addr": "大安區新生南路三段96號", "lat": 25.017215, "lng": 121.533141, "rating": 4.2, "tags": ["小組討論", "有鹹食", "插座多"], "hours": [[9.5, 21], [10, 21], [10, 21], [10, 21], [10, 21], [10, 21], [9.5, 21]], "note": "午餐時段較吵", "style": ["明亮", "聚餐"], "intro": "明亮的聚餐型咖啡店，適合短時間討論。", "signature": "招牌／低消：待確認", "pitfalls": ["⚠️ 限時 90 分鐘，不適合長時間讀書", "午餐時段較吵"], "warn": "⚠️ 限時 90 分鐘，不適合長時間讀書", "limit": true, "nomad": {"socket": "yes", "limited": "yes", "quiet": 3, "wifi": 4, "seat": 4}}, {"id": "cafe_16", "name": "人性空間 新生南路店", "addr": "大安區新生南路三段60巷7號一樓", "lat": 25.020211, "lng": 121.533374, "rating": null, "tags": ["插座多", "小組討論"], "hours": [[11.5, 23], [11.5, 23], [11.5, 23], [11.5, 23], [11.5, 23], [11.5, 23], [11.5, 23]], "note": "不限時；地板座位與包廂，可自帶外食（來源說法）", "style": ["地板座位", "包廂", "不限時"], "intro": "以場地費計價、不限時的空間，有包廂適合討論。", "signature": "低消：有來源稱場地費約 150 元含飲料（待確認）", "pitfalls": ["需脫鞋、地板座位，久坐可能不適", "營業時間來源不一"], "warn": "來源對營業時間說法不一（11:30–23:00／11:00–22:00），出發前請確認", "nomad": {"socket": "yes", "limited": "no", "quiet": 3, "wifi": 4, "seat": 3}}, {"id": "cafe_17", "name": "欒樹下書房/咖啡 Editor Books & Cafe", "addr": "大安區溫州街24號", "lat": 25.023319, "lng": 121.533193, "rating": 4.6, "tags": ["插座多"], "hours": [[10.5, 21], [10.5, 21], [10.5, 22.5], [10.5, 22.5], [10.5, 22.5], [10.5, 22.5], [10.5, 22.5]], "note": "書房型咖啡店，安靜不限時", "style": ["書房", "文青", "安靜"], "intro": "結合書房的文青咖啡店，安靜適合讀書。", "signature": "低消：舊來源稱 120 元（待確認）；招牌待確認", "pitfalls": ["打烊時間來源不一"], "warn": "來源對打烊時間說法不一（20:30–22:30），出發前請確認", "nomad": {"socket": "yes", "limited": "no", "quiet": 5, "wifi": 5, "seat": 4.5}}, {"id": "cafe_18", "name": "小公館Cafe / La Bistro Cafe", "addr": "中正區羅斯福路三段316巷8弄3號2樓", "lat": 25.015777, "lng": 121.53256, "rating": 3.9, "tags": ["深夜爆肝", "插座多", "有鹹食", "小組討論"], "hours": [[12, 23], null, [16, 23.5], [13, 23.5], [13, 23.5], [13, 24], [12, 24]], "note": "有義大利麵與精釀啤酒，開到深夜", "style": ["餐酒館", "深夜"], "intro": "餐酒館型咖啡店，有正餐、開到深夜。", "signature": "招牌：義大利麵、精釀啤酒；低消待確認", "pitfalls": ["晚間餐酒氛圍可能較吵", "各日開店時間來源不一"], "warn": "來源對各日開店時間說法不一，出發前請確認", "nomad": {"socket": "yes", "limited": "no", "quiet": 4, "wifi": 5, "seat": 5}}, {"id": "cafe_19", "name": "Stoppage Time 補時", "addr": "大安區和平東路二段96巷15弄30號", "lat": 25.023329, "lng": 121.542368, "rating": 4.4, "tags": ["插座多", "有鹹食", "小組討論"], "hours": [[11, 22], [11, 22], [11, 22], [11, 22], [11, 22], [11, 22], [11, 22]], "note": "不限時、有鹹食與甜點", "style": ["運動主題", "明亮"], "intro": "不限時、有插座與鹹食的工作型咖啡店。", "signature": "招牌：酪梨吐司（來源提及）；低消待確認", "pitfalls": ["有來源稱只收現金"], "nomad": {"socket": "yes", "limited": "no", "quiet": 4, "wifi": 5, "seat": 4}}, {"id": "cafe_20", "name": "Melbourne Press Cafe 墨爾本布蕾斯咖啡廳", "addr": "大安區新生南路三段56巷11號", "lat": 25.02045, "lng": 121.533547, "rating": 4.4, "tags": ["小組討論", "有鹹食", "插座多"], "hours": [[8, 17], [8, 17], [8, 17], [8, 17], [8, 17], [8, 17], [8, 17]], "note": "澳式早午餐，白天營業、不限時", "style": ["澳式早午餐", "明亮"], "intro": "澳式早午餐咖啡廳，適合白天讀書討論。", "signature": "招牌：班尼迪克蛋、澳式早午餐；低消一杯飲料或一份餐點（來源說法）", "pitfalls": ["17:00 打烊，不適合晚間", "有來源稱只收現金", "Cafe Nomad 未收錄此店"], "warn": "只收現金（來源說法）；17:00 打烊"}, {"id": "cafe_21", "name": "路燈咖啡 師大店", "addr": "大安區浦城街4號", "lat": 25.024403, "lng": 121.527053, "rating": 4.2, "tags": ["有鹹食", "小組討論"], "hours": [[11, 21], [11, 21], [11, 21], [11, 17], [11, 21], [11, 21], [11, 21]], "note": "座位多、有正餐；插座座位在角落", "style": ["雅致", "明亮"], "intro": "師大商圈座位多的複合式咖啡店，有正餐。", "signature": "招牌：總匯三明治、干貝燉飯（來源提及）；低消待確認", "pitfalls": ["不是每個座位都有插座", "只收現金（來源說法）", "週三營業時間來源不一"], "warn": "來源對週三與打烊時間說法不一，出發前請確認", "nomad": {"socket": "maybe", "limited": "no", "quiet": 2, "wifi": 0, "seat": 5}}, {"id": "cafe_22", "name": "布拉格咖啡館 Café Prague", "addr": "大安區溫州街20號", "lat": 25.023926, "lng": 121.533218, "rating": 4.7, "tags": ["深夜爆肝"], "hours": [[14, 23.5], [14, 23.5], null, [14, 23.5], [14, 23.5], [14, 23.5], [14, 23.5]], "note": "歐式古典樂老咖啡館，週二公休", "style": ["歐式", "復古", "古典樂"], "intro": "1989 年創立的歐式老咖啡館，古典樂與安靜氛圍。", "signature": "低消：舊來源稱 250 元（待確認）；招牌：單品咖啡、甜點", "pitfalls": ["週二公休", "舊來源稱不供正餐，去之前先吃飽", "插座狀況未確認"], "nomad": {"socket": "", "limited": "no", "quiet": 5, "wifi": 5, "seat": 5}}, {"id": "cafe_23", "name": "後台 Backstage Café", "addr": "大安區羅斯福路四段1號台大綜合體育館2樓", "lat": 25.02167, "lng": 121.535306, "rating": 4.5, "tags": ["小組討論", "有鹹食", "插座多"], "hours": [[12, 20], null, [12, 20], [12, 20], [12, 20], [12, 20], [12, 20]], "note": "台大綜合體育館內的藝文咖啡空間，週一公休", "style": ["藝文", "舞台", "校園內"], "intro": "台大校園內的藝文咖啡空間，座位多。", "signature": "招牌：三明治、鬆餅；低消待確認", "pitfalls": ["週一公休", "包場活動可能更動時間"], "warn": "不定期包場活動可能更動營業時間", "nomad": {"socket": "yes", "limited": "", "quiet": 4.5, "wifi": 4.5, "seat": 5}}, {"id": "cafe_24", "name": "璞豆咖啡.日常 Poodle Café", "addr": "大安區溫州街66號", "lat": 25.020297, "lng": 121.532881, "rating": 4.8, "tags": ["有鹹食"], "hours": [[12, 20], null, [12, 20], [12, 20], [12, 20], [12, 20], [12, 20]], "note": "溫馨居家風，平日不限時", "style": ["溫馨", "居家", "文青"], "intro": "溫州街巷內的溫馨居家咖啡館。", "signature": "招牌：甜感手沖咖啡；低消待確認", "pitfalls": ["假日可能限時 2 小時", "座位不多", "只收現金（來源說法）"], "warn": "假日可能限時 2 小時；只收現金（來源說法）", "nomad": {"socket": "", "limited": "", "quiet": 3.5, "wifi": 5, "seat": 3.5}}, {"id": "cafe_25", "name": "羊跳蚤", "addr": "大安區溫州街49巷2號", "lat": 25.021303, "lng": 121.533159, "rating": 4.1, "tags": ["深夜爆肝", "插座多"], "hours": [[13, 25.5], [13, 25.5], [13, 25.5], [13, 25.5], [13, 25.5], [13, 25.5], [13, 25.5]], "note": "黑膠唱片文青風，開到凌晨 1:30、不限時", "style": ["黑膠", "復古", "深夜"], "intro": "黑膠與古本的復古深夜咖啡店，開到凌晨 1:30。", "signature": "低消：每人一杯飲料（來源說法）；只收現金", "pitfalls": ["餐點選項少", "木地板區夏天可能較熱", "只收現金"], "nomad": {"socket": "yes", "limited": "no", "quiet": 4, "wifi": 5, "seat": 4}}];
+const FILTERS=["全部店家","深夜爆肝","插座多","小組討論","有鹹食","不限時","安靜"];
 const STATUS={green:{label:"🟢 很多位",color:"#2e9e4f"},yellow:{label:"🟡 剩少數",color:"#e0a800"},red:{label:"🔴 已客滿",color:"#d33"}};
-let filter="全部店家", isDemo=false, reports={}, demoReports={}, cooldown={}, serverOffset=0, markers={}, map=null;
+const GRADS=[["#7a4b21","#c98a3d"],["#2f5d50","#7fb069"],["#4a3a75","#9d8bd0"],["#8c3b2e","#e07a5f"],["#24506b","#5aa9c9"],["#6b2440","#c95a7d"]];
+let filter="全部店家", isDemo=false, reports={}, demoReports={}, cooldown={}, serverOffset=0, markers={}, map=null, detailId=null;
 const clientId=(()=>{let id=localStorage.getItem("cafe_client_id");if(!id){id=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("cafe_client_id",id)}return id})();
 const nowMs=()=>Date.now()+serverOffset;
+const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 function fmtH(h){const hh=Math.floor(h)%24,mm=Math.round((h%1)*60);return String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0")}
-function openState(c){
+function remainHours(c){
   const now=new Date(nowMs());const day=now.getDay();const cur=now.getHours()+now.getMinutes()/60;
   const today=c.hours[day], yday=c.hours[(day+6)%7];
-  if(yday&&yday[1]>24&&cur<yday[1]-24)return{open:true,text:"營業中 · "+fmtH(yday[1])+" 打烊（剩 "+Math.floor((yday[1]-24-cur)*60)+" 分鐘）"};
-  if(today&&cur>=today[0]&&cur<today[1]){const left=today[1]-cur;return{open:true,text:"營業中 · "+fmtH(today[1])+" 打烊（剩 "+(left>=1?left.toFixed(1)+" 小時":Math.floor(left*60)+" 分鐘")+"）"}}
+  if(yday&&yday[1]>24&&cur<yday[1]-24)return yday[1]-24-cur;
+  if(today&&cur>=today[0]&&cur<today[1])return today[1]-cur;
+  return -1;
+}
+function closeToday(c){const t=c.hours[new Date(nowMs()).getDay()];return t?t[1]:-1}
+function openState(c){
+  const now=new Date(nowMs());const day=now.getDay();const cur=now.getHours()+now.getMinutes()/60;
+  const today=c.hours[day], yday=c.hours[(day+6)%7];const left=remainHours(c);
+  if(left>=0){const close=(yday&&yday[1]>24&&cur<yday[1]-24)?yday[1]:today[1];
+    return{open:true,text:"營業中 · "+fmtH(close)+" 打烊（現在去還能待 "+(left>=1?left.toFixed(1)+" 小時":Math.floor(left*60)+" 分鐘")+"）"}}
   if(today&&cur<today[0])return{open:false,text:"尚未開店 · 今天 "+fmtH(today[0])+" 開門"};
   return{open:false,text:"已打烊"};
 }
@@ -75,31 +104,91 @@ function hoursText(c){const t=c.hours[new Date(nowMs()).getDay()];return t?("今
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
 function renderFilters(){document.getElementById("filters").innerHTML=FILTERS.map(f=>`<button class="${f===filter?"active":""}" onclick="setFilter('${f}')">${f}</button>`).join("")}
 function setFilter(f){filter=f;renderFilters();render()}
-function visible(){return CAFES.filter(c=>filter==="全部店家"||c.tags.includes(filter))}
+function matchFilter(c){
+  if(filter==="全部店家")return true;
+  if(filter==="不限時")return c.nomad&&c.nomad.limited==="no"&&!c.limit;
+  if(filter==="安靜")return c.nomad&&c.nomad.quiet>=4;
+  return c.tags.includes(filter);
+}
+function visible(){
+  const q=(document.getElementById("search").value||"").trim().toLowerCase();
+  const openOnly=document.getElementById("openNow").checked;
+  let list=CAFES.filter(c=>matchFilter(c)
+    &&(!openOnly||remainHours(c)>=0)
+    &&(!q||(c.name+" "+c.addr+" "+c.tags.join(" ")+" "+(c.style||[]).join(" ")+" "+(c.intro||"")).toLowerCase().includes(q)));
+  const sort=document.getElementById("sort").value;
+  if(sort==="rating")list=[...list].sort((a,b)=>(b.rating||0)-(a.rating||0));
+  if(sort==="close")list=[...list].sort((a,b)=>closeToday(b)-closeToday(a));
+  if(sort==="remain")list=[...list].sort((a,b)=>remainHours(b)-remainHours(a));
+  return list;
+}
 function reportOf(id){const r=(isDemo?demoReports:reports)[id];if(!r)return null;if(nowMs()-r.ts>2*3600*1000)return null;return r}
 function ago(ts){const m=Math.floor((nowMs()-ts)/60000);return m<1?"剛剛":m+" 分鐘前"}
+function ratingText(c){return c.rating?("★ "+c.rating):"評分待確認"}
 function render(){
-  const list=document.getElementById("list");
-  list.innerHTML=visible().map(c=>{
+  const list=document.getElementById("list");const vis=visible();
+  list.innerHTML=`<div class="sub" style="padding:4px 2px">顯示 ${vis.length} / ${CAFES.length} 間</div>`+vis.map(c=>{
     const st=openState(c),r=reportOf(c.id);
-    return `<div class="card" id="card-${c.id}" onclick="flyTo('${c.id}')">
-      <h2>${c.name} <span style="color:#c98a3d;font-size:13px">★ ${c.rating}</span></h2>
-      <div class="addr">${c.addr}</div>
+    return `<div class="card" id="card-${c.id}" onclick="openDetail('${c.id}')">
+      <h2>${esc(c.name)} <span style="color:#c98a3d;font-size:13px">${ratingText(c)}</span></h2>
+      <div class="addr">${esc(c.addr)}</div>
       <div class="${st.open?"open":"closed"}" style="font-size:13px;margin-top:6px">${st.text}</div>
       <div style="font-size:12px;color:#8a7f70">${hoursText(c)}</div>
-      <div class="tags">${c.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>
-      <div style="font-size:13px">${c.note||""}</div>
-      ${c.warn?`<div class="warn ${c.limit?"limit":""}">${c.warn}</div>`:""}
+      <div class="tags">${c.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${(c.style||[]).map(t=>`<span class="tag style">${esc(t)}</span>`).join("")}</div>
+      <div style="font-size:13px">${esc(c.intro||c.note||"")}</div>
+      ${c.warn?`<div class="warn ${c.limit?"limit":""}">${esc(c.warn)}</div>`:""}
       <div class="status">${r?("空位回報："+STATUS[r.status].label+"（"+ago(r.ts)+"）"):"尚無 2 小時內的空位回報"}</div>
       <div class="report">${Object.keys(STATUS).map(s=>`<button onclick="event.stopPropagation();submitReport('${c.id}','${s}')">${STATUS[s].label}</button>`).join("")}</div>
-    </div>`}).join("")||"<p>此篩選下沒有店家</p>";
+      <button class="detailBtn" onclick="event.stopPropagation();openDetail('${c.id}')">查看詳情：介紹／避坑／導航</button>
+    </div>`}).join("")+(vis.length?"":"<p>沒有符合條件的店家，試著清除搜尋或篩選。</p>");
   updatePins();
+  if(detailId)fillDetail(detailId);
+}
+function scoreBar(lab,v){if(v==null||v===0)return `<div class="scoreRow"><span class="lab">${lab}</span><span>待確認</span></div>`;
+  return `<div class="scoreRow"><span class="lab">${lab}</span><span class="bar"><i style="width:${Math.min(100,v/5*100)}%"></i></span><span>${v} / 5</span></div>`}
+function nomadText(c){
+  if(!c.nomad)return `<p>Cafe Nomad 未收錄此店（或分店資料缺漏），插座／限時／安靜度待確認。</p>`;
+  const sock={yes:"插座多",maybe:"部分座位有插座",no:"插座少","":"插座待確認"}[c.nomad.socket]||"插座待確認";
+  const lim={yes:"有限時",maybe:"可能限時",no:"不限時","":"限時待確認"}[c.nomad.limited]||"限時待確認";
+  return `<p>${sock} · ${lim}</p>`+scoreBar("安靜度",c.nomad.quiet)+scoreBar("Wi-Fi",c.nomad.wifi)+scoreBar("座位",c.nomad.seat);
+}
+function openDetail(id){detailId=id;document.getElementById("modalBg").style.display="block";fillDetail(id);flyTo(id)}
+function closeDetail(){detailId=null;document.getElementById("modalBg").style.display="none"}
+function fillDetail(id){
+  const c=CAFES.find(x=>x.id===id);if(!c)return;
+  const idx=CAFES.indexOf(c);const g=GRADS[idx%GRADS.length];
+  const st=openState(c),r=reportOf(c.id);
+  const days=["週日","週一","週二","週三","週四","週五","週六"];
+  const q=encodeURIComponent(c.name+" "+c.addr);
+  document.getElementById("modal").innerHTML=`
+  <div class="hero" style="background:linear-gradient(135deg,${g[0]},${g[1]})">
+    <button id="closeModal" onclick="closeDetail()">✕ 關閉</button>
+    <div class="initial">${esc(c.name.slice(0,1))}</div>
+    <h2>${esc(c.name)}</h2><div class="addr">${esc(c.addr)} · ${ratingText(c)}</div>
+    <div style="margin-top:8px">${(c.style||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+  </div>
+  <div class="modalBody">
+    <div class="${st.open?"open":"closed"}">${st.text}</div>
+    <h3>介紹</h3><p>${esc(c.intro||"")}</p><p>${esc(c.note||"")}</p>
+    <h3>招牌／低消</h3><p>${esc(c.signature||"待確認")}</p>
+    <h3>⚠️ 潛在避坑</h3>${(c.pitfalls||[]).map(p=>`<div class="pitfall">${esc(p)}</div>`).join("")||"<p>無已知避坑事項</p>"}
+    ${c.warn?`<div class="warn ${c.limit?"limit":""}">${esc(c.warn)}</div>`:""}
+    <h3>讀書條件（Cafe Nomad 社群資料）</h3>${nomadText(c)}
+    <h3>營業時間</h3><table class="hours">${days.map((d,i)=>`<tr><td>${d}</td><td>${c.hours[i]?fmtH(c.hours[i][0])+"–"+fmtH(c.hours[i][1]):"公休"}</td></tr>`).join("")}</table>
+    <h3>空位回報（2 小時內）</h3>
+    <div class="status">${r?("目前："+STATUS[r.status].label+"（"+ago(r.ts)+"）"):"尚無 2 小時內的空位回報"}</div>
+    <div class="report">${Object.keys(STATUS).map(s=>`<button onclick="submitReport('${c.id}','${s}')">${STATUS[s].label}</button>`).join("")}</div>
+    <h3>評論與導航</h3>
+    <div class="links">
+      <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">Google Maps 評論／照片</a>
+      <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}">🧭 導航前往</a>
+      <a target="_blank" rel="noopener" href="https://cafenomad.tw/">Cafe Nomad</a>
+    </div>
+    <p class="src">資料來源：Cafe Nomad 公開 API（社群回報，插座／限時／安靜度等，可能過時）、公開部落格與店家資訊交叉核對；衝突處已在卡片標示，營業時間與低消請以店家公告為準。詳情頁視覺為依風格設計的圖像標題，非店家照片；實際照片與評論請見 Google Maps 連結。</p>
+  </div>`;
 }
 async function initMap(){
   if(typeof L==="undefined"){document.getElementById("map").innerHTML="<p style='padding:20px'>地圖程式載入失敗，請重新整理；左側清單仍可使用。</p>";return}
-  // Attribution must match the basemap actually served: CARTO Voyager only
-  // when the server secret is configured, otherwise OSM standard tiles.
-  // Default to OSM attribution if the health check fails.
   let attribution="© OpenStreetMap contributors";
   try{
     const ctl=new AbortController();setTimeout(()=>ctl.abort(),3000);
@@ -109,7 +198,7 @@ async function initMap(){
   map=L.map("map");
   L.tileLayer("/api/tiles/{z}/{x}/{y}.png",{maxZoom:19,attribution}).addTo(map);
   CAFES.forEach(c=>{
-    const m=L.marker([c.lat,c.lng],{icon:pinIcon("#9a8b76")}).addTo(map).bindPopup("<b>"+c.name+"</b><br>"+c.addr);
+    const m=L.marker([c.lat,c.lng],{icon:pinIcon("#9a8b76")}).addTo(map).bindPopup("<b>"+esc(c.name)+"</b><br>"+esc(c.addr));
     m.on("click",()=>{const el=document.getElementById("card-"+c.id);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("highlight");setTimeout(()=>el.classList.remove("highlight"),2000)}});
     markers[c.id]=m;
   });
@@ -138,7 +227,7 @@ async function submitReport(cafeId,status){
   if(nowMs()-last<15*60*1000){toast("同一間店 15 分鐘內只能回報一次");return}
   if(isDemo){demoReports[cafeId]={status,ts:nowMs()};cooldown[cafeId]=nowMs();render();toast("Demo 回報完成（不會真的送出）");return}
   const prev=reports[cafeId];
-  reports[cafeId]={status,ts:nowMs()};cooldown[cafeId]=nowMs();render(); // optimistic
+  reports[cafeId]={status,ts:nowMs()};cooldown[cafeId]=nowMs();render();
   try{
     const res=await fetch("/api/reports",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cafeId,status,clientId})});
     if(!res.ok){const d=await res.json().catch(()=>({}));throw new Error(d.error||res.status)}
@@ -152,7 +241,7 @@ function toggleDemo(){
   isDemo=!isDemo;
   document.getElementById("demoBtn").textContent="Demo 模式："+(isDemo?"開":"關");
   document.getElementById("demoBtn").classList.toggle("active",isDemo);
-  if(isDemo){demoReports={cafe_01:{status:"green",ts:nowMs()-10*60000},cafe_05:{status:"yellow",ts:nowMs()-25*60000},cafe_15:{status:"red",ts:nowMs()-5*60000}};render()}
+  if(isDemo){demoReports={cafe_01:{status:"green",ts:nowMs()-10*60000},cafe_05:{status:"yellow",ts:nowMs()-25*60000},cafe_15:{status:"red",ts:nowMs()-5*60000},cafe_25:{status:"green",ts:nowMs()-8*60000}};render()}
   else fetchReports();
 }
 renderFilters();initMap();render();fetchReports();

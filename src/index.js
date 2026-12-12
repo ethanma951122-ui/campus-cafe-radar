@@ -13,6 +13,8 @@ const CAFE_IDS = new Set([
   "cafe_01","cafe_02","cafe_03","cafe_04","cafe_05",
   "cafe_06","cafe_07","cafe_08","cafe_09","cafe_10",
   "cafe_11","cafe_12","cafe_13","cafe_14","cafe_15",
+  "cafe_16","cafe_17","cafe_18","cafe_19","cafe_20",
+  "cafe_21","cafe_22","cafe_23","cafe_24","cafe_25",
 ]);
 const STATUSES = new Set(["green", "yellow", "red"]);
 const TWO_HOURS = 2 * 60 * 60 * 1000;

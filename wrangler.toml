@@ -14,4 +14,4 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 # CARTO Voyager API key: set as a Cloudflare secret named CARTO_API_KEY
 # (Workers & Pages -> campus-cafe-radar -> Settings -> Environment variables).
 # NEVER commit the key to this repository. Without it, the tile proxy
-# falls back to keyless CARTO light_all tiles.
+# falls back to OpenStreetMap standard tiles.

@@ -95,10 +95,19 @@ function render(){
     </div>`}).join("")||"<p>此篩選下沒有店家</p>";
   updatePins();
 }
-function initMap(){
+async function initMap(){
   if(typeof L==="undefined"){document.getElementById("map").innerHTML="<p style='padding:20px'>地圖程式載入失敗，請重新整理；左側清單仍可使用。</p>";return}
+  // Attribution must match the basemap actually served: CARTO Voyager only
+  // when the server secret is configured, otherwise OSM standard tiles.
+  // Default to OSM attribution if the health check fails.
+  let attribution="© OpenStreetMap contributors";
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),3000);
+    const h=await fetch("/api/health",{signal:ctl.signal});
+    if(h.ok&&(await h.json()).voyagerConfigured)attribution="© OpenStreetMap contributors © CARTO";
+  }catch(e){/* keep OSM attribution */}
   map=L.map("map");
-  L.tileLayer("/api/tiles/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors © CARTO"}).addTo(map);
+  L.tileLayer("/api/tiles/{z}/{x}/{y}.png",{maxZoom:19,attribution}).addTo(map);
   CAFES.forEach(c=>{
     const m=L.marker([c.lat,c.lng],{icon:pinIcon("#9a8b76")}).addTo(map).bindPopup("<b>"+c.name+"</b><br>"+c.addr);
     m.on("click",()=>{const el=document.getElementById("card-"+c.id);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("highlight");setTimeout(()=>el.classList.remove("highlight"),2000)}});

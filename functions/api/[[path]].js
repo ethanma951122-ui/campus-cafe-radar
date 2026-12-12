@@ -2,7 +2,8 @@
 // Routes:
 //   GET  /api/reports            latest seat report per cafe (last 2 hours) + serverTime
 //   POST /api/reports            { cafeId, status: green|yellow|red, clientId }
-//   GET  /api/tiles/{z}/{x}/{y}.png   CARTO basemap tile proxy (Voyager if CARTO_API_KEY secret is set, else keyless light_all)
+//   GET  /api/tiles/{z}/{x}/{y}.png   Basemap tile proxy (CARTO Voyager if CARTO_API_KEY secret is set,
+//                                     else OpenStreetMap standard tiles as fallback)
 //   GET  /api/health             { ok, voyagerConfigured, dbConfigured }
 // The CARTO API key is read only from env.CARTO_API_KEY (Cloudflare secret).
 // It is never sent to the browser and never appears in tile URLs the client sees.
@@ -74,26 +75,38 @@ async function handleTile(env, z, x, y) {
     return new Response("invalid tile", { status: 400 });
   }
   const sub = "abcd"[(xi + yi) % 4];
-  let upstream;
+  const cacheInit = { cf: { cacheTtl: 86400, cacheEverything: true } };
+  // OpenStreetMap standard tiles as the keyless fallback. (CARTO light_all
+  // without a key now returns "API KEY REQUIRED" error tiles, so it cannot
+  // be used as a fallback.) Identify the app per OSM tile usage policy and
+  // rely on HTTP caching; tiles are fetched on demand only, never in bulk.
+  const fetchOsm = () => fetch(`https://tile.openstreetmap.org/${zi}/${xi}/${yi}.png`, {
+    ...cacheInit,
+    headers: { "User-Agent": "CampusCafeRadar/1.0 (+https://campus-cafe-radar.pages.dev/)" },
+  });
+  let res = null;
+  let basemap = "osm-fallback";
   if (env.CARTO_API_KEY) {
     // CARTO Voyager raster tiles; key stays server-side.
-    upstream = `https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/${zi}/${xi}/${yi}.png?key=${encodeURIComponent(env.CARTO_API_KEY)}`;
+    res = await fetch(
+      `https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/${zi}/${xi}/${yi}.png?key=${encodeURIComponent(env.CARTO_API_KEY)}`,
+      cacheInit
+    );
+    if (res.ok) {
+      basemap = "voyager";
+    } else {
+      // Voyager failed (bad key / quota): fall back to OSM rather than a blank map.
+      res = await fetchOsm();
+    }
   } else {
-    // Keyless fallback so the map works before the secret is set.
-    upstream = `https://${sub}.basemaps.cartocdn.com/light_all/${zi}/${xi}/${yi}.png`;
-  }
-  let res = await fetch(upstream, { cf: { cacheTtl: 86400, cacheEverything: true } });
-  if (!res.ok && env.CARTO_API_KEY) {
-    // Voyager failed (bad key / quota): fall back to keyless light_all rather than a blank map.
-    res = await fetch(`https://${sub}.basemaps.cartocdn.com/light_all/${zi}/${xi}/${yi}.png`,
-      { cf: { cacheTtl: 86400, cacheEverything: true } });
+    res = await fetchOsm();
   }
   if (!res.ok) return new Response("tile unavailable", { status: 502 });
   return new Response(res.body, {
     headers: {
       "Content-Type": res.headers.get("Content-Type") || "image/png",
       "Cache-Control": "public, max-age=86400",
-      "X-Basemap": env.CARTO_API_KEY ? "voyager" : "light_all-fallback",
+      "X-Basemap": basemap,
     },
   });
 }

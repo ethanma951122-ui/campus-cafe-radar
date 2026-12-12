@@ -8,12 +8,14 @@
 - `public/index.html` — 前端（Leaflet 地圖 + 咖啡廳卡片），咖啡廳資料在檔案內的 `CAFES` 陣列。
 - `functions/api/[[path]].js` — Cloudflare Pages Functions：
   - `GET /api/reports`、`POST /api/reports` — 空位回報，存 Cloudflare D1。
-  - `GET /api/tiles/{z}/{x}/{y}.png` — CARTO 底圖圖磚代理。key 只在伺服器端，不會出現在瀏覽器。
+  - `GET /api/tiles/{z}/{x}/{y}.png` — 底圖圖磚代理（設定 secret 時用 CARTO Voyager，
+    未設定或 Voyager 失敗時改用 OpenStreetMap 標準圖磚）。key 只在伺服器端，不會出現在瀏覽器。
   - `GET /api/health` — 檢查 Voyager key 與 DB 是否已設定（不洩漏 key）。
 - `schema.sql` — D1 資料表。
 - `wrangler.toml` — Pages 設定（不含任何 secret；`database_id` 為 placeholder）。
 
-底圖標示：© OpenStreetMap contributors © CARTO
+底圖標示：Voyager 時為 © OpenStreetMap contributors © CARTO；
+OpenStreetMap fallback 時為 © OpenStreetMap contributors（前端依 `/api/health` 自動切換）。
 
 ## 部署（Cloudflare Pages）
 
@@ -22,8 +24,9 @@
 3. 設定 secret `CARTO_API_KEY`：Cloudflare Dashboard → Workers & Pages →
    `campus-cafe-radar` → Settings → Environment variables → 新增 Production secret。
    **不要把 key 寫進程式或 commit 到 GitHub。**
-   未設定時圖磚代理自動改用免 key 的 CARTO `light_all`，地圖仍可正常顯示；
-   設定後自動切換為 Voyager。
+   未設定時圖磚代理自動改用 OpenStreetMap 標準圖磚，地圖仍可正常顯示
+   （CARTO `light_all` 無 key 時會回傳「API KEY REQUIRED」圖磚，不能當 fallback）；
+   設定 secret 並重新部署後自動切換為 Voyager。
 4. 部署 `public/` 與 `functions/`。
 
 ## 本機開發

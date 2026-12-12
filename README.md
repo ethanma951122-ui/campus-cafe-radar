@@ -17,7 +17,8 @@
   - `GET /api/health` — 檢查 Voyager key 與 DB 是否已設定（不洩漏 key）。
   - 其他路徑交給 static assets。
 - `schema.sql` — D1 資料表。
-- `wrangler.toml` — Workers 設定（不含任何 secret；`database_id` 為 placeholder）。
+- `wrangler.toml` — Workers 設定（不含任何 secret；D1 `database_id` 為非機密識別碼，
+  讓 Workers Builds 能綁定既有資料庫；`keep_vars = true` 保留 Dashboard 設定的變數）。
 
 底圖標示：Voyager 時為 © OpenStreetMap contributors © CARTO；
 OpenStreetMap fallback 時為 © OpenStreetMap contributors（前端依 `/api/health` 自動切換）。

@@ -28,6 +28,8 @@ button.active{background:#7a4b21;color:#fff;border-color:#7a4b21}
 .limit{background:#fde2e2;border-color:#f0b4b4;font-weight:700}
 .open{color:#1e7d32;font-weight:700}.closed{color:#b3261e;font-weight:700}
 .report{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.report button{flex:1;font-size:13px;padding:6px 4px}
+.report button:disabled{opacity:.45;cursor:not-allowed;background:#f1e7d7;color:#8a7f70}
+.closedNote{font-size:13px;margin-top:8px;color:#b3261e;font-weight:700}
 .status{font-size:13px;margin-top:8px}
 .detailBtn{margin-top:10px;width:100%}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2b2620;color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:10001;font-size:14px;max-width:90vw;text-align:center}
@@ -84,23 +86,24 @@ const clientId=(()=>{let id=localStorage.getItem("cafe_client_id");if(!id){id=Ma
 const nowMs=()=>Date.now()+serverOffset;
 const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 function fmtH(h){const hh=Math.floor(h)%24,mm=Math.round((h%1)*60);return String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0")}
+function taipeiParts(){const t=new Date(nowMs()+8*3600*1000);return{day:t.getUTCDay(),cur:t.getUTCHours()+t.getUTCMinutes()/60+t.getUTCSeconds()/3600}}
 function remainHours(c){
-  const now=new Date(nowMs());const day=now.getDay();const cur=now.getHours()+now.getMinutes()/60;
+  const{day,cur}=taipeiParts();
   const today=c.hours[day], yday=c.hours[(day+6)%7];
   if(yday&&yday[1]>24&&cur<yday[1]-24)return yday[1]-24-cur;
   if(today&&cur>=today[0]&&cur<today[1])return today[1]-cur;
   return -1;
 }
-function closeToday(c){const t=c.hours[new Date(nowMs()).getDay()];return t?t[1]:-1}
+function closeToday(c){const t=c.hours[taipeiParts().day];return t?t[1]:-1}
 function openState(c){
-  const now=new Date(nowMs());const day=now.getDay();const cur=now.getHours()+now.getMinutes()/60;
+  const{day,cur}=taipeiParts();
   const today=c.hours[day], yday=c.hours[(day+6)%7];const left=remainHours(c);
   if(left>=0){const close=(yday&&yday[1]>24&&cur<yday[1]-24)?yday[1]:today[1];
     return{open:true,text:"營業中 · "+fmtH(close)+" 打烊（現在去還能待 "+(left>=1?left.toFixed(1)+" 小時":Math.floor(left*60)+" 分鐘")+"）"}}
   if(today&&cur<today[0])return{open:false,text:"尚未開店 · 今天 "+fmtH(today[0])+" 開門"};
   return{open:false,text:"已打烊"};
 }
-function hoursText(c){const t=c.hours[new Date(nowMs()).getDay()];return t?("今天 "+fmtH(t[0])+"–"+fmtH(t[1])):"今天公休"}
+function hoursText(c){const t=c.hours[taipeiParts().day];return t?("今天 "+fmtH(t[0])+"–"+fmtH(t[1])):"今天公休"}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
 function renderFilters(){document.getElementById("filters").innerHTML=FILTERS.map(f=>`<button class="${f===filter?"active":""}" onclick="setFilter('${f}')">${f}</button>`).join("")}
 function setFilter(f){filter=f;renderFilters();render()}
@@ -123,6 +126,15 @@ function visible(){
   return list;
 }
 function reportOf(id){const r=(isDemo?demoReports:reports)[id];if(!r)return null;if(nowMs()-r.ts>2*3600*1000)return null;return r}
+function seatStatusHtml(c,st,r,prefix){
+  if(!st.open)return `<div class="closedNote">已打烊，無法回報空位</div>`;
+  const demo=isDemo?"（Demo 模擬）":"";
+  return `<div class="status">${prefix}${demo}：${r?(STATUS[r.status].label+"（"+ago(r.ts)+"）"):"尚無 2 小時內的空位回報"}</div>`;
+}
+function reportButtonsHtml(c,st,stop){
+  const dis=st.open?"":" disabled title=\"已打烊，無法回報\"";
+  return `<div class="report">${Object.keys(STATUS).map(s=>`<button${dis} onclick="${stop?"event.stopPropagation();":""}submitReport('${c.id}','${s}')">${STATUS[s].label}</button>`).join("")}</div>`;
+}
 function ago(ts){const m=Math.floor((nowMs()-ts)/60000);return m<1?"剛剛":m+" 分鐘前"}
 function ratingText(c){return c.rating?("★ "+c.rating):"評分待確認"}
 function render(){
@@ -137,8 +149,8 @@ function render(){
       <div class="tags">${c.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${(c.style||[]).map(t=>`<span class="tag style">${esc(t)}</span>`).join("")}</div>
       <div style="font-size:13px">${esc(c.intro||c.note||"")}</div>
       ${c.warn?`<div class="warn ${c.limit?"limit":""}">${esc(c.warn)}</div>`:""}
-      <div class="status">${r?("空位回報："+STATUS[r.status].label+"（"+ago(r.ts)+"）"):"尚無 2 小時內的空位回報"}</div>
-      <div class="report">${Object.keys(STATUS).map(s=>`<button onclick="event.stopPropagation();submitReport('${c.id}','${s}')">${STATUS[s].label}</button>`).join("")}</div>
+      ${seatStatusHtml(c,st,r,"空位回報")}
+      ${reportButtonsHtml(c,st,true)}
       <button class="detailBtn" onclick="event.stopPropagation();openDetail('${c.id}')">查看詳情：介紹／避坑／導航</button>
     </div>`}).join("")+(vis.length?"":"<p>沒有符合條件的店家，試著清除搜尋或篩選。</p>");
   updatePins();
@@ -176,8 +188,8 @@ function fillDetail(id){
     <h3>讀書條件（Cafe Nomad 社群資料）</h3>${nomadText(c)}
     <h3>營業時間</h3><table class="hours">${days.map((d,i)=>`<tr><td>${d}</td><td>${c.hours[i]?fmtH(c.hours[i][0])+"–"+fmtH(c.hours[i][1]):"公休"}</td></tr>`).join("")}</table>
     <h3>空位回報（2 小時內）</h3>
-    <div class="status">${r?("目前："+STATUS[r.status].label+"（"+ago(r.ts)+"）"):"尚無 2 小時內的空位回報"}</div>
-    <div class="report">${Object.keys(STATUS).map(s=>`<button onclick="submitReport('${c.id}','${s}')">${STATUS[s].label}</button>`).join("")}</div>
+    ${seatStatusHtml(c,st,r,"目前")}
+    ${reportButtonsHtml(c,st,false)}
     <h3>評論與導航</h3>
     <div class="links">
       <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">Google Maps 評論／照片</a>
@@ -210,7 +222,9 @@ function updatePins(){
   if(!map)return;const vis=new Set(visible().map(c=>c.id));
   CAFES.forEach(c=>{const m=markers[c.id];if(!m)return;
     if(vis.has(c.id)){if(!map.hasLayer(m))m.addTo(map)}else if(map.hasLayer(m))map.removeLayer(m);
-    const r=reportOf(c.id);m.setIcon(pinIcon(r?STATUS[r.status].color:"#9a8b76"));
+    const st=openState(c),r=st.open?reportOf(c.id):null;
+    m.setIcon(pinIcon(r?STATUS[r.status].color:"#9a8b76"));
+    m.setPopupContent("<b>"+esc(c.name)+"</b><br>"+esc(c.addr)+"<br>"+esc(st.text)+(st.open?(r?"<br>空位回報："+STATUS[r.status].label+"（"+ago(r.ts)+"）":"<br>尚無 2 小時內的空位回報"):"<br>已打烊，無法回報空位"));
   });
 }
 function flyTo(id){const c=CAFES.find(x=>x.id===id);if(map&&c){map.flyTo([c.lat,c.lng],17);markers[id]&&markers[id].openPopup()}}
@@ -223,6 +237,8 @@ async function fetchReports(){
   render();
 }
 async function submitReport(cafeId,status){
+  const cafe=CAFES.find(x=>x.id===cafeId);
+  if(!cafe||!openState(cafe).open){toast("已打烊，無法回報空位");render();return}
   const last=cooldown[cafeId]||0;
   if(nowMs()-last<15*60*1000){toast("同一間店 15 分鐘內只能回報一次");return}
   if(isDemo){demoReports[cafeId]={status,ts:nowMs()};cooldown[cafeId]=nowMs();render();toast("Demo 回報完成（不會真的送出）");return}
@@ -241,12 +257,14 @@ function toggleDemo(){
   isDemo=!isDemo;
   document.getElementById("demoBtn").textContent="Demo 模式："+(isDemo?"開":"關");
   document.getElementById("demoBtn").classList.toggle("active",isDemo);
-  if(isDemo){demoReports={cafe_01:{status:"green",ts:nowMs()-10*60000},cafe_05:{status:"yellow",ts:nowMs()-25*60000},cafe_15:{status:"red",ts:nowMs()-5*60000},cafe_25:{status:"green",ts:nowMs()-8*60000}};render()}
+  if(isDemo){demoReports={};const open=CAFES.filter(c=>openState(c).open);
+    ["green","yellow","red","green"].forEach((s,i)=>{if(open[i])demoReports[open[i].id]={status:s,ts:nowMs()-(5+i*7)*60000}});
+    render();toast("Demo 模式：回報為模擬資料，不會真的送出；打烊店家同樣無法回報")}
   else fetchReports();
 }
 renderFilters();initMap();render();fetchReports();
 setInterval(fetchReports,30000);
-setInterval(render,60000);
+setInterval(render,30000);
 </script>
 </body>
 </html>

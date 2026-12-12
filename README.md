@@ -46,6 +46,8 @@ python3 scripts/ai_structure.py --cafe "未央咖啡店" --input data/reviews/�
   以 Workers static assets 託管（`wrangler.toml` 的 `[assets]`，binding 為 `ASSETS`）。
 - `src/index.js` — Cloudflare Worker：
   - `GET /api/reports`、`POST /api/reports` — 空位回報，存 Cloudflare D1（binding `DB`）。
+    打烊中的店家（Asia/Taipei 時間，含跨夜營業）前端會停用回報按鈕，
+    伺服器也會以 409 拒絕回報；Demo 模式同樣適用（回報為模擬資料）。
   - `GET /api/tiles/{z}/{x}/{y}.png` — 底圖圖磚代理（設定 secret 時用 CARTO Voyager，
     未設定或 Voyager 失敗時改用 OpenStreetMap 標準圖磚）。key 只在伺服器端，不會出現在瀏覽器。
   - `GET /api/health` — 檢查 Voyager key 與 DB 是否已設定（不洩漏 key）。
@@ -87,6 +89,8 @@ npx wrangler dev
 歡迎 fork 後送 Pull Request，或請 repo 擁有者在 Settings → Collaborators 加入協作者。
 Cloudflare 端可邀請協作者為此 Worker 的 Individual Workers Editor，
 權限只限這個 Worker，不會開放帳號內其他專案。
-新增／修改咖啡廳請編輯 `public/index.html` 的 `CAFES` 陣列（新店 id 需同步加進
-`src/index.js` 的 `CAFE_IDS` 白名單，空位回報才會接受），並附上資料來源；
+新增／修改咖啡廳請編輯 `public/index.html` 的 `CAFES` 陣列，並同步更新
+`src/cafe-hours.js` 的營業時間（伺服器以此判斷打烊、拒絕空位回報；
+新店 id 需同時出現在該檔才會被接受），改完執行
+`python3 scripts/check_hours_sync.py` 確認前後端時間一致，並附上資料來源；
 營業時間等資訊若來源互相矛盾，請保留卡片上的警告文字，不要直接寫死。

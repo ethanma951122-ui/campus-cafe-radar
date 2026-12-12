@@ -6,16 +6,13 @@
 //   GET  /api/tiles/{z}/{x}/{y}.png   Basemap tile proxy (CARTO Voyager if CARTO_API_KEY secret is set,
 //                                     else OpenStreetMap standard tiles as fallback)
 //   GET  /api/health             { ok, voyagerConfigured, dbConfigured }
+// Seat reports for cafes closed at server time (Asia/Taipei) are rejected.
 // The CARTO API key is read only from env.CARTO_API_KEY (Cloudflare secret).
 // It is never sent to the browser and never appears in tile URLs the client sees.
 
-const CAFE_IDS = new Set([
-  "cafe_01","cafe_02","cafe_03","cafe_04","cafe_05",
-  "cafe_06","cafe_07","cafe_08","cafe_09","cafe_10",
-  "cafe_11","cafe_12","cafe_13","cafe_14","cafe_15",
-  "cafe_16","cafe_17","cafe_18","cafe_19","cafe_20",
-  "cafe_21","cafe_22","cafe_23","cafe_24","cafe_25",
-]);
+import { CAFE_HOURS, isCafeOpen } from "./cafe-hours.js";
+
+const CAFE_IDS = new Set(Object.keys(CAFE_HOURS));
 const STATUSES = new Set(["green", "yellow", "red"]);
 const TWO_HOURS = 2 * 60 * 60 * 1000;
 const COOLDOWN = 15 * 60 * 1000;
@@ -52,6 +49,9 @@ async function handleReportsPost(request, env) {
   const { cafeId, status, clientId } = body || {};
   if (!CAFE_IDS.has(cafeId)) return json({ error: "unknown cafeId" }, 400);
   if (!STATUSES.has(status)) return json({ error: "unknown status" }, 400);
+  if (!isCafeOpen(cafeId)) {
+    return json({ error: "已打烊，無法回報空位", code: "cafe_closed", serverTime: Date.now() }, 409);
+  }
 
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const reporterHash = await hashText(`${clientId || "anon"}|${ip}`);

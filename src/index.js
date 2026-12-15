@@ -90,7 +90,7 @@ async function handleTile(env, z, x, y) {
   // rely on HTTP caching; tiles are fetched on demand only, never in bulk.
   const fetchOsm = () => fetch(`https://tile.openstreetmap.org/${zi}/${xi}/${yi}.png`, {
     ...cacheInit,
-    headers: { "User-Agent": "CampusCafeRadar/1.0 (+https://campus-cafe-radar.ethanma951122.workers.dev/)" },
+    headers: { "User-Agent": "CampusCafeRadar/1.0 (+https://campus-cafe-radar.ntu-cafe-radar.workers.dev/)" },
   });
   let res = null;
   let basemap = "osm-fallback";

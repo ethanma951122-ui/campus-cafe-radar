@@ -5,7 +5,7 @@
 讀書情境一鍵篩選（深夜爆肝／插座多／小組討論／有鹹食／不限時／安靜）、
 「現在去還能待多久」剩餘時間、即時空位近況（1 小時有效、每 5 分鐘可更新一次、超過 1 小時未更新顯示未知、30 秒同步）與 Demo 模式。
 
-網站（Cloudflare Worker）：https://campus-cafe-radar.ethanma951122.workers.dev/
+網站（Cloudflare Worker）：https://campus-cafe-radar.ntu-cafe-radar.workers.dev/
 舊網址 https://campus-cafe-radar.pages.dev/ 會轉址到 Worker 網址。
 
 ## 與企劃書（第 32 組）的對照

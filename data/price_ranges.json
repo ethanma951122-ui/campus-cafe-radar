@@ -357,6 +357,332 @@
     250
    ],
    "price_note": "參考"
+  },
+  {
+   "id": "cafe_41",
+   "name": "臺大農場 田心房（綠房子）",
+   "price_range_ntd": [
+    80,
+    110
+   ],
+   "price_note": "參考",
+   "areas": [
+    "台科"
+   ]
+  },
+  {
+   "id": "cafe_42",
+   "name": "Louisa Coffee 路易莎咖啡（台科醫揚門市）",
+   "price_range_ntd": [
+    45,
+    115
+   ],
+   "price_note": "參考，校園門市實際價格待確認",
+   "areas": [
+    "台科"
+   ]
+  },
+  {
+   "id": "cafe_43",
+   "name": "Starbucks 星巴克（長興門市）",
+   "price_range_ntd": null,
+   "price_note": "連鎖定價，實際價格待確認",
+   "areas": [
+    "台科"
+   ]
+  },
+  {
+   "id": "cafe_44",
+   "name": "夢庵 meng an",
+   "price_range_ntd": null,
+   "price_note": "香料奶茶曾為180元，完整價目待確認",
+   "areas": [
+    "台科"
+   ]
+  },
+  {
+   "id": "cafe_45",
+   "name": "BeansLab Coffee 豆研咖啡館",
+   "price_range_ntd": [
+    100,
+    190
+   ],
+   "price_note": "參考（外送菜單）",
+   "areas": [
+    "台科"
+   ]
+  },
+  {
+   "id": "cafe_46",
+   "name": "EC coffee（和平東店）",
+   "price_range_ntd": [
+    101,
+    150
+   ],
+   "price_note": "參考",
+   "areas": [
+    "台科",
+    "國北"
+   ]
+  },
+  {
+   "id": "cafe_47",
+   "name": "Coffee loopy",
+   "price_range_ntd": [
+    80,
+    170
+   ],
+   "price_note": "參考",
+   "areas": [
+    "台科",
+    "台大公館"
+   ]
+  },
+  {
+   "id": "cafe_48",
+   "name": "光一肆號",
+   "price_range_ntd": null,
+   "price_note": "早午餐約340元（舊菜單），飲品價格待確認",
+   "areas": [
+    "台科",
+    "台大公館"
+   ]
+  },
+  {
+   "id": "cafe_49",
+   "name": "RUFOUS COFFEE ROASTERS",
+   "price_range_ntd": [
+    200,
+    230
+   ],
+   "price_note": "參考（外送菜單）",
+   "areas": [
+    "台科",
+    "國北"
+   ]
+  },
+  {
+   "id": "cafe_50",
+   "name": "Sugar Man Cafe",
+   "price_range_ntd": [
+    200,
+    400
+   ],
+   "price_note": "均消約300元",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_51",
+   "name": "Vino Vino Café 久久咖啡",
+   "price_range_ntd": [
+    149,
+    300
+   ],
+   "price_note": "參考",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_52",
+   "name": "CoffeeMania 鼠寓（老鼠窩）",
+   "price_range_ntd": [
+    100,
+    200
+   ],
+   "price_note": "參考，現價未確認",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_53",
+   "name": "Jack & NaNa COFFEE STORE",
+   "price_range_ntd": [
+    200,
+    300
+   ],
+   "price_note": "均消約230元",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_54",
+   "name": "Louisa Coffee 路易莎咖啡（師大直營店）",
+   "price_range_ntd": null,
+   "price_note": "平價連鎖，現行價格區間未確認",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_55",
+   "name": "起初好好 BeginGood 咖啡",
+   "price_range_ntd": null,
+   "price_note": "價格區間未確認",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_56",
+   "name": "羊毛與花 ‧ 永康",
+   "price_range_ntd": [
+    150,
+    250
+   ],
+   "price_note": "參考",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_57",
+   "name": "翌日咖啡店",
+   "price_range_ntd": [
+    120,
+    250
+   ],
+   "price_note": "參考",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_58",
+   "name": "DOT｜Coffee & Cocktail",
+   "price_range_ntd": [
+    160,
+    200
+   ],
+   "price_note": "參考",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_59",
+   "name": "Jana café 嚼咖啡餐廳",
+   "price_range_ntd": [
+    200,
+    400
+   ],
+   "price_note": "均消約200-400元",
+   "areas": [
+    "師大"
+   ]
+  },
+  {
+   "id": "cafe_60",
+   "name": "典藏咖啡館北教大店",
+   "price_range_ntd": [
+    150,
+    300
+   ],
+   "price_note": "均消約250元",
+   "areas": [
+    "國北"
+   ]
+  },
+  {
+   "id": "cafe_61",
+   "name": "曬貓咖啡",
+   "price_range_ntd": [
+    200,
+    300
+   ],
+   "price_note": "均消約250元",
+   "areas": [
+    "國北",
+    "台科"
+   ]
+  },
+  {
+   "id": "cafe_62",
+   "name": "小南通咖啡 café minami",
+   "price_range_ntd": [
+    120,
+    400
+   ],
+   "price_note": "均消約200元",
+   "areas": [
+    "國北"
+   ]
+  },
+  {
+   "id": "cafe_63",
+   "name": "浮生避難所",
+   "price_range_ntd": [
+    200,
+    400
+   ],
+   "price_note": "低消200元，均消約350元",
+   "areas": [
+    "國北"
+   ]
+  },
+  {
+   "id": "cafe_64",
+   "name": "大爆咖啡 BOOM coffee roasters",
+   "price_range_ntd": [
+    200,
+    400
+   ],
+   "price_note": "人均約200-400元",
+   "areas": [
+    "國北"
+   ]
+  },
+  {
+   "id": "cafe_65",
+   "name": "Moonshine Coffee Roasters 私釀咖啡商行（敦南旗艦店）",
+   "price_range_ntd": [
+    120,
+    400
+   ],
+   "price_note": "美式約120元，鹹食約260元",
+   "areas": [
+    "國北"
+   ]
+  },
+  {
+   "id": "cafe_66",
+   "name": "passer",
+   "price_range_ntd": [
+    150,
+    400
+   ],
+   "price_note": "飲品約170-180元",
+   "areas": [
+    "國北"
+   ]
+  },
+  {
+   "id": "cafe_67",
+   "name": "休習日 Z Day Cafe",
+   "price_range_ntd": [
+    200,
+    600
+   ],
+   "price_note": "均消約350元",
+   "areas": [
+    "國北"
+   ]
+  },
+  {
+   "id": "cafe_68",
+   "name": "日淬 Sun Drip Coffee",
+   "price_range_ntd": [
+    140,
+    400
+   ],
+   "price_note": "均消約300元",
+   "areas": [
+    "國北"
+   ]
   }
  ]
 }

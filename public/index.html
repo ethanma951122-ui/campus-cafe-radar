@@ -133,7 +133,7 @@ function setMyRating(id,v){if(v>=1&&v<=5)myRatings[id]=v;else delete myRatings[i
 // Favorites （想去清單）: localStorage only, never sent to the server.
 let favorites=(()=>{try{const a=JSON.parse(localStorage.getItem("cafe_favorites")||"[]");return new Set(Array.isArray(a)?a.filter(x=>typeof x==="string"):[])}catch(e){return new Set()}})();
 function toggleFav(id){if(favorites.has(id))favorites.delete(id);else favorites.add(id);try{localStorage.setItem("cafe_favorites",JSON.stringify([...favorites]))}catch(e){}render()}
-function favBtnHtml(c,stop){const on=favorites.has(c.id);return `<button class="favBtn ${on?"on":""}" title="${on?"取消收藏":"加入想去清單（只存在這台裝置）"}" aria-label="收藏" onclick="${stop?"event.stopPropagation();":""}toggleFav('${c.id}')">${on?"🔖":"🏷️"}</button>`}
+function favBtnHtml(c,stop){const on=favorites.has(c.id);return `<button class="favBtn ${on?"on":""}" title="${on?"取消收藏":"加入想去清單（只存在這台裝置）"}" aria-label="收藏" onclick="${stop?"event.stopPropagation();":""}toggleFav('${c.id}')">${on?"🔖":"♡"}</button>`}
 const FEELING_TAGS=["安靜","有點吵","適合討論","插座多","冷氣強"];
 let pendingTags={}; // cafeId -> Set of tags chosen for the next report
 function toggleFeelTag(id,t){const set=pendingTags[id]||(pendingTags[id]=new Set());if(set.has(t))set.delete(t);else set.add(t);render()}

@@ -3,7 +3,7 @@
 台大公館周邊適合讀書的 **25 間**咖啡廳：互動地圖、店家詳情（介紹／風格標籤／招牌低消／
 潛在避坑／Cafe Nomad 讀書條件評分）、搜尋、只看營業中、排序（評分／打烊最晚／還能待最久）、
 讀書情境一鍵篩選（深夜爆肝／插座多／小組討論／有鹹食／不限時／安靜）、
-「現在去還能待多久」剩餘時間、即時空位回報（2 小時有效、15 分鐘冷卻、30 秒同步）與 Demo 模式。
+「現在去還能待多久」剩餘時間、即時空位近況（1 小時有效、每 5 分鐘可更新一次、超過 1 小時未更新顯示未知、30 秒同步）與 Demo 模式。
 
 網站（Cloudflare Worker）：https://campus-cafe-radar.ethanma951122.workers.dev/
 舊網址 https://campus-cafe-radar.pages.dev/ 會轉址到 Worker 網址。
@@ -16,7 +16,7 @@
 | 資料自動收集：Cafe Nomad API 基礎欄位（插座、限時、安靜度、座標） | `scripts/fetch_cafe_nomad.py` 抓公開 API、依與台大距離篩選、去重清理，輸出 `data/cafe_nomad_ntu.json`；網站卡片／詳情頁顯示比對到的 socket／limited_time／quiet／wifi／seat，並註明社群資料可能過時 |
 | 爬蟲補充 PTT／食記／評論（飲品、鹹食、環境） | `scripts/crawl_reviews.py`（requests + BeautifulSoup4）抓使用者提供的文章網址、抽取內文成 `data/reviews/*.txt`；請遵守各站 robots.txt 與使用條款，不轉載全文 |
 | AI 結構化與避坑（風格標籤、招牌／低消、一句話介紹、避坑卡） | `scripts/ai_structure.py` 內含 prompt 與 JSON schema，規則為「原文沒寫就填待確認、不可捏造」；無 API key 時產出可貼到 Gemini／ChatGPT／Claude 的 prompt 檔，不產生假 AI 輸出；有自己的 key（環境變數，勿 commit）時直接產出結構化 JSON。網站上的風格標籤／一句話介紹／避坑卡即依此 schema 整理，未查證欄位標「待確認」 |
-| 互動地圖：即時空位回報（近 2 小時）、情境篩選、剩餘時間 | Leaflet 地圖 + 圖釘依空位狀態變色；篩選含深夜爆肝／小組討論／有鹹食（宵夜續命）／插座多／不限時／安靜；卡片與詳情頁顯示「現在去還能待多久」（含跨夜營業） |
+| 互動地圖：即時空位近況（近 1 小時，逾時顯示未知）、情境篩選、剩餘時間 | Leaflet 地圖 + 圖釘依空位狀態變色；篩選含深夜爆肝／小組討論／有鹹食（宵夜續命）／插座多／不限時／安靜；卡片與詳情頁顯示「現在去還能待多久」（含跨夜營業） |
 | 目標清單約 25–30 間 | 目前 25 間（原 15 間 + 新增 10 間：人性空間新生南路店、欒樹下書房/咖啡、小公館Cafe、Stoppage Time 補時、Melbourne Press Cafe、路燈咖啡師大店、布拉格咖啡館、後台 Backstage Café、璞豆咖啡.日常、羊跳蚤）。已歇業店家（如海邊的卡夫卡公館店、路燈咖啡公館店、h*ours cafe、彼克蕾）不收錄；來源矛盾處保留警告 |
 
 工具對照：Python requests／BeautifulSoup4／pandas／json（`scripts/`）、

@@ -1,7 +1,7 @@
 // Campus Cafe Radar Worker (Cloudflare Workers + static assets)
 // Non-API requests are served from the ASSETS binding (public/).
 // Routes:
-//   GET  /api/reports            latest seat report per cafe (last 2 hours) + serverTime
+//   GET  /api/reports            latest seat report per cafe (last 1 hour) + serverTime
 //   POST /api/reports            { cafeId, status: green|yellow|red, clientId }
 //   GET  /api/tiles/{z}/{x}/{y}.png   Basemap tile proxy (CARTO Voyager if CARTO_API_KEY secret is set,
 //                                     else OpenStreetMap standard tiles as fallback)
@@ -14,8 +14,10 @@ import { CAFE_HOURS, isCafeOpen } from "./cafe-hours.js";
 
 const CAFE_IDS = new Set(Object.keys(CAFE_HOURS));
 const STATUSES = new Set(["green", "yellow", "red"]);
-const TWO_HOURS = 2 * 60 * 60 * 1000;
-const COOLDOWN = 15 * 60 * 1000;
+// Seat status is current for 1 hour; after that it is unknown.
+// The same reporter may update a cafe every 5 minutes.
+const REPORT_TTL = 60 * 60 * 1000;
+const COOLDOWN = 5 * 60 * 1000;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -31,7 +33,7 @@ async function hashText(text) {
 
 async function handleReportsGet(env) {
   if (!env.DB) return json({ error: "DB binding not configured", serverTime: Date.now(), reports: [] }, 500);
-  const since = Date.now() - TWO_HOURS;
+  const since = Date.now() - REPORT_TTL;
   const { results } = await env.DB.prepare(
     `SELECT cafe_id, status, created_at FROM reports
      WHERE created_at >= ? AND id IN (SELECT MAX(id) FROM reports WHERE created_at >= ? GROUP BY cafe_id)`
@@ -64,14 +66,14 @@ async function handleReportsPost(request, env) {
     "SELECT created_at FROM reports WHERE cafe_id = ? AND reporter_hash = ? ORDER BY created_at DESC LIMIT 1"
   ).bind(cafeId, reporterHash).first();
   if (last && now - last.created_at < COOLDOWN) {
-    return json({ error: "同一間店 15 分鐘內只能回報一次" }, 429);
+    return json({ error: "同一間店 5 分鐘內只能回報一次" }, 429);
   }
 
   await env.DB.prepare(
     "INSERT INTO reports (cafe_id, status, reporter_hash, created_at) VALUES (?, ?, ?, ?)"
   ).bind(cafeId, status, reporterHash, now).run();
   // Opportunistic cleanup of expired rows.
-  await env.DB.prepare("DELETE FROM reports WHERE created_at < ?").bind(now - TWO_HOURS).run();
+  await env.DB.prepare("DELETE FROM reports WHERE created_at < ?").bind(now - REPORT_TTL).run();
   return json({ ok: true, serverTime: now });
 }
 

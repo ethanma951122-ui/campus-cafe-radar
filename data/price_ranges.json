@@ -1,0 +1,362 @@
+{
+ "note": "一般單杯飲品／低消參考區間，整理自公開菜單、食記與店家資訊；price_range_ntd 為 null 表示現價未確認，不捏造。",
+ "cafes": [
+  {
+   "id": "cafe_01",
+   "name": "未央咖啡店",
+   "price_range_ntd": [
+    150,
+    250
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_02",
+   "name": "AGCT apartment",
+   "price_range_ntd": [
+    160,
+    200
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_03",
+   "name": "Picnic Cafe 野餐咖啡",
+   "price_range_ntd": [
+    150,
+    200
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_04",
+   "name": "Flügel Studio",
+   "price_range_ntd": [
+    150,
+    220
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_05",
+   "name": "湛盧咖啡 台大館",
+   "price_range_ntd": [
+    180,
+    260
+   ],
+   "price_note": "會員價較低"
+  },
+  {
+   "id": "cafe_06",
+   "name": "聞山咖啡台大店",
+   "price_range_ntd": [
+    180,
+    220
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_07",
+   "name": "靈感咖啡 Vegan Coffee Shop",
+   "price_range_ntd": [
+    130,
+    180
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_08",
+   "name": "也好珈琲營業所 Yehow Coffee",
+   "price_range_ntd": [
+    120,
+    200
+   ],
+   "price_note": "參考"
+  },
+  {
+   "id": "cafe_09",
+   "name": "達文西咖啡台大旗艦店（溫州店）",
+   "price_range_ntd": [
+    110,
+    200
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_10",
+   "name": "ALL DAY ROASTING COMPANY 師大店",
+   "price_range_ntd": [
+    150,
+    210
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_11",
+   "name": "半路咖啡 Halfway Cafe",
+   "price_range_ntd": [
+    140,
+    180
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_12",
+   "name": "葉子咖啡",
+   "price_range_ntd": [
+    110,
+    160
+   ],
+   "price_note": "參考，來源較舊"
+  },
+  {
+   "id": "cafe_13",
+   "name": "Rebirth Cafe & Restaurant",
+   "price_range_ntd": [
+    130,
+    180
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_14",
+   "name": "米米咖啡 Mimi's Cafe",
+   "price_range_ntd": [
+    130,
+    180
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_15",
+   "name": "銅樂咖啡 Brass Joy",
+   "price_range_ntd": [
+    100,
+    160
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_16",
+   "name": "人性空間 新生南路店",
+   "price_range_ntd": [
+    150,
+    160
+   ],
+   "price_note": "場地費含飲料"
+  },
+  {
+   "id": "cafe_17",
+   "name": "欒樹下書房/咖啡 Editor Books & Cafe",
+   "price_range_ntd": [
+    130,
+    160
+   ],
+   "price_note": "低消參考"
+  },
+  {
+   "id": "cafe_18",
+   "name": "小公館Cafe / La Bistro Cafe",
+   "price_range_ntd": [
+    150,
+    200
+   ],
+   "price_note": "參考"
+  },
+  {
+   "id": "cafe_19",
+   "name": "Stoppage Time 補時",
+   "price_range_ntd": [
+    130,
+    180
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_20",
+   "name": "Melbourne Press Cafe 墨爾本布蕾斯咖啡廳",
+   "price_range_ntd": [
+    160,
+    280
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_21",
+   "name": "路燈咖啡 師大店",
+   "price_range_ntd": [
+    110,
+    180
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_22",
+   "name": "布拉格咖啡館 Café Prague",
+   "price_range_ntd": null,
+   "price_note": "舊來源約 NT$250，現價未確認"
+  },
+  {
+   "id": "cafe_23",
+   "name": "後台 Backstage Café",
+   "price_range_ntd": [
+    110,
+    180
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_24",
+   "name": "璞豆咖啡.日常 Poodle Café",
+   "price_range_ntd": [
+    160,
+    200
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_25",
+   "name": "羊跳蚤",
+   "price_range_ntd": [
+    130,
+    180
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_26",
+   "name": "雪可屋 Shake House",
+   "price_range_ntd": [
+    150,
+    250
+   ],
+   "price_note": "參考，均消約200"
+  },
+  {
+   "id": "cafe_27",
+   "name": "立裴米緹咖啡館",
+   "price_range_ntd": [
+    160,
+    220
+   ],
+   "price_note": "參考"
+  },
+  {
+   "id": "cafe_28",
+   "name": "書屋花甲Ｘ而立書店（台大店）",
+   "price_range_ntd": [
+    100,
+    150
+   ],
+   "price_note": "低消飲品參考；定食較高"
+  },
+  {
+   "id": "cafe_29",
+   "name": "秘氏咖啡 Café Chamber",
+   "price_range_ntd": [
+    180,
+    250
+   ],
+   "price_note": "參考"
+  },
+  {
+   "id": "cafe_30",
+   "name": "學校咖啡館 Ecole Cafe",
+   "price_range_ntd": [
+    160,
+    220
+   ],
+   "price_note": "參考"
+  },
+  {
+   "id": "cafe_31",
+   "name": "咖啡小自由 Caffè Libero",
+   "price_range_ntd": [
+    180,
+    240
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_32",
+   "name": "聲島咖啡 Being Cafe",
+   "price_range_ntd": [
+    180,
+    250
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_33",
+   "name": "就諦書屋 Café Jiudi",
+   "price_range_ntd": [
+    180,
+    250
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_34",
+   "name": "小南風咖啡 minami cafe",
+   "price_range_ntd": [
+    200,
+    300
+   ],
+   "price_note": "單品手沖可能更高"
+  },
+  {
+   "id": "cafe_35",
+   "name": "a.se CAFE",
+   "price_range_ntd": [
+    140,
+    180
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_36",
+   "name": "極簡咖啡館 Minimal Cafe",
+   "price_range_ntd": [
+    180,
+    200
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_37",
+   "name": "貓圖咖啡 CAT.jpg cafe",
+   "price_range_ntd": [
+    75,
+    150
+   ],
+   "price_note": ""
+  },
+  {
+   "id": "cafe_38",
+   "name": "咖啡黑潮 Cafe Kuroshio",
+   "price_range_ntd": [
+    150,
+    250
+   ],
+   "price_note": "參考，均消約200"
+  },
+  {
+   "id": "cafe_39",
+   "name": "here work&coffee 台電大樓店",
+   "price_range_ntd": [
+    130,
+    300
+   ],
+   "price_note": "時段計費"
+  },
+  {
+   "id": "cafe_40",
+   "name": "炭波波·喫茶",
+   "price_range_ntd": [
+    150,
+    250
+   ],
+   "price_note": "參考"
+  }
+ ]
+}

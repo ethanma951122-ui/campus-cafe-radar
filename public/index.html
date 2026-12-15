@@ -57,6 +57,21 @@ button.active{background:#7a4b21;color:#fff;border-color:#7a4b21}
 .links a{border:1px solid #d8cbb8;border-radius:999px;padding:8px 14px;text-decoration:none;color:#7a4b21;font-size:14px;background:#fff}
 .src{font-size:12px;color:#8a7f70;margin-top:14px}
 table.hours{border-collapse:collapse;font-size:13px}table.hours td{padding:2px 14px 2px 0}
+.favBtn{border:none;background:none;font-size:18px;padding:2px 4px;min-height:0;color:#d8cbb8}
+.favBtn.on{color:#d33}
+.card.favHot{outline:2px solid #d33;background:#fff8f5}
+.soon{background:#fde2e2;border:1px solid #f0b4b4;border-radius:8px;padding:5px 9px;font-size:12px;margin:6px 0;font-weight:700;color:#b3261e}
+.feelTags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.feelTags button{font-size:12px;padding:4px 10px;min-height:30px}
+.feelTags button.on{background:#2f5d50;color:#fff;border-color:#2f5d50}
+.feelAgg{font-size:12px;color:#2f5d50;margin-top:6px}
+.dist{font-size:13px;color:#24506b;font-weight:700;margin-top:4px}
+#pickPanel{display:none;margin:0 18px;padding:12px 16px;background:#fff8ec;border:2px solid #c98a3d;border-radius:14px;font-size:14px}
+#pickPanel .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#weatherBar{padding:0 18px;font-size:13px;color:#5a4f42}
+.dateNote{font-size:12px;color:#8a7f70;padding:0 18px}
+.hourRow{display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0}
+.hourRow .hlab{width:52px}.hourRow .bar{flex:1}
 @media(max-width:760px){.layout{flex-direction:column;height:auto}#map{order:-1;height:320px;flex:none}#list{width:100%;max-width:none;overflow:visible}}
 </style>
 </head>
@@ -69,6 +84,11 @@ table.hours{border-collapse:collapse;font-size:13px}table.hours td{padding:2px 1
   <input type="search" id="search" placeholder="搜尋店名、地址、風格…" oninput="render()">
   <label><input type="checkbox" id="openNow" onchange="render()"> 只看營業中</label>
   <label><input type="checkbox" id="myRatedOnly" onchange="render()"> 只看我評分過的</label>
+  <label><input type="checkbox" id="favOnly" onchange="render()"> 🔖 只看收藏</label>
+  <button id="diceBtn" onclick="pickRandom()">🎲 幫我選一間</button>
+  <button id="locBtn" onclick="locateMe()">📍 離我最近</button>
+  <label>🗓️ <input type="date" id="datePick" onchange="onDateChange()"></label>
+  <button id="todayBtn" onclick="backToToday()" style="display:none">回到今天</button>
   <select id="priceFilter" onchange="render()" title="依價格區間中點分類；價格未知不列入">
     <option value="all">價格：全部</option>
     <option value="low">價格：NT$150 以下</option>
@@ -78,12 +98,17 @@ table.hours{border-collapse:collapse;font-size:13px}table.hours td{padding:2px 1
   <select id="sort" onchange="render()">
     <option value="default">排序：預設</option>
     <option value="rating">排序：評分高→低</option>
-    <option value="close">排序：打烊最晚</option>
+    <option value="close">排序：最晚打烊</option>
+    <option value="distance">排序：離我最近</option>
+    <option value="rainy">排序：☔ 雨天推薦（座位多／不限時優先）</option>
     <option value="remain">排序：還能待最久</option>
     <option value="price">排序：價格低→高</option>
     <option value="myrating">排序：我的評分高→低</option>
   </select>
 </div>
+<div id="weatherBar"></div>
+<div class="dateNote" id="dateNote"></div>
+<div id="pickPanel"></div>
 <div class="filters" id="areaFilters" style="padding-bottom:0"></div>
 <div class="filters" id="filters"></div>
 <div class="layout"><div id="list"></div><div id="map"></div></div>
@@ -105,6 +130,53 @@ const nowMs=()=>Date.now()+serverOffset;
 // Personal ratings: stored only in this browser's localStorage, never sent to the server.
 let myRatings=(()=>{try{const o=JSON.parse(localStorage.getItem("cafe_my_ratings")||"{}");const out={};if(o&&typeof o==="object")for(const k in o){const v=Number(o[k]);if(Number.isInteger(v)&&v>=1&&v<=5)out[k]=v}return out}catch(e){return{}}})();
 function setMyRating(id,v){if(v>=1&&v<=5)myRatings[id]=v;else delete myRatings[id];try{localStorage.setItem("cafe_my_ratings",JSON.stringify(myRatings))}catch(e){}render()}
+// Favorites （想去清單）: localStorage only, never sent to the server.
+let favorites=(()=>{try{const a=JSON.parse(localStorage.getItem("cafe_favorites")||"[]");return new Set(Array.isArray(a)?a.filter(x=>typeof x==="string"):[])}catch(e){return new Set()}})();
+function toggleFav(id){if(favorites.has(id))favorites.delete(id);else favorites.add(id);try{localStorage.setItem("cafe_favorites",JSON.stringify([...favorites]))}catch(e){}render()}
+function favBtnHtml(c,stop){const on=favorites.has(c.id);return `<button class="favBtn ${on?"on":""}" title="${on?"取消收藏":"加入想去清單（只存在這台裝置）"}" aria-label="收藏" onclick="${stop?"event.stopPropagation();":""}toggleFav('${c.id}')">${on?"🔖":"🏷️"}</button>`}
+const FEELING_TAGS=["安靜","有點吵","適合討論","插座多","冷氣強"];
+let pendingTags={}; // cafeId -> Set of tags chosen for the next report
+function toggleFeelTag(id,t){const set=pendingTags[id]||(pendingTags[id]=new Set());if(set.has(t))set.delete(t);else set.add(t);render()}
+function feelTagsHtml(c,st,stop){
+  if(!st.open)return "";
+  const sel=pendingTags[c.id]||new Set();
+  return `<div class="feelTags"><span style="font-size:12px;color:#8a7f70;align-self:center">回報時可加感覺標籤（選填）：</span>${FEELING_TAGS.map(t=>`<button class="${sel.has(t)?"on":""}" onclick="${stop?"event.stopPropagation();":""}toggleFeelTag('${c.id}','${t}')">${t}</button>`).join("")}</div>`;
+}
+function feelAggHtml(r){
+  const tc=r&&r.tagCounts;if(!tc)return "";
+  const parts=Object.entries(tc).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`${esc(t)}×${n}`);
+  return parts.length?`<div class="feelAgg">🏷️ 近 1 小時感覺：${parts.join("、")}</div>`:"";
+}
+let userPos=null, lastPickId=null, selectedDate=null, weather=null;
+function distM(c){if(!userPos)return null;const R=6371000,dLa=(c.lat-userPos.lat)*Math.PI/180,dLn=(c.lng-userPos.lng)*Math.PI/180;const a=Math.sin(dLa/2)**2+Math.cos(userPos.lat*Math.PI/180)*Math.cos(c.lat*Math.PI/180)*Math.sin(dLn/2)**2;return 2*R*Math.asin(Math.sqrt(a))}
+function distText(c){const d=distM(c);if(d==null)return "";const walk=Math.max(1,Math.round(d/80));return `<div class="dist">📍 距離約 ${d<1000?Math.round(d)+" 公尺":(d/1000).toFixed(1)+" 公里"} · 步行約 ${walk} 分鐘</div>`}
+function locateMe(){
+  const btn=document.getElementById("locBtn");
+  if(!navigator.geolocation){toast("這台裝置不支援定位");return}
+  btn.textContent="📍 定位中…";
+  navigator.geolocation.getCurrentPosition(pos=>{
+    userPos={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    btn.textContent="📍 已定位（只在這台裝置計算）";
+    document.getElementById("sort").value="distance";
+    render();fetchWeather(true);toast("已依距離排序，位置不會傳到伺服器");
+  },err=>{btn.textContent="📍 離我最近";toast("無法取得定位（可能未授權），其他功能不受影響")},{timeout:8000});
+}
+function taipeiDateStr(offsetDays){const t=new Date(nowMs()+8*3600*1000+(offsetDays||0)*86400000);return t.toISOString().slice(0,10)}
+function onDateChange(){
+  const v=document.getElementById("datePick").value;
+  selectedDate=(v&&v!==taipeiDateStr(0))?v:null;
+  document.getElementById("todayBtn").style.display=selectedDate?"":"none";
+  document.getElementById("dateNote").textContent=selectedDate?`🗓️ 顯示 ${selectedDate} 有開的店（依每週營業時間判斷，國定假日等臨時休館未計入，出發前請確認）`:"";
+  render();
+}
+function backToToday(){document.getElementById("datePick").value=taipeiDateStr(0);onDateChange()}
+function openOnDate(c,dateStr){
+  const d=new Date(dateStr+"T12:00:00Z");const day=d.getUTCDay();
+  if(c.hours[day])return c.hours[day];
+  const prev=c.hours[(day+6)%7];
+  if(prev&&prev[1]>24)return[0,prev[1]-24]; // overnight into this date
+  return null;
+}
 function priceText(c){return c.price?("💰 NT$"+c.price[0]+"–"+c.price[1]+(c.priceNote?"（"+c.priceNote+"）":"")):("💰 價格未知"+(c.priceNote?"（"+c.priceNote+"）":""))}
 function priceMid(c){return c.price?(c.price[0]+c.price[1])/2:null}
 function myRatingHtml(c,stop){const v=myRatings[c.id]||0;const sp=stop?"event.stopPropagation();":"";
@@ -120,11 +192,14 @@ function remainHours(c){
   return -1;
 }
 function closeToday(c){const t=c.hours[taipeiParts().day];return t?t[1]:-1}
+// Hours from now until closing (overnight-aware); not-yet-open uses today's close; closed = -1.
+function closeOffset(c){const{day,cur}=taipeiParts();const left=remainHours(c);if(left>=0)return left;const t=c.hours[day];if(t&&cur<t[0])return t[1]-cur;return -1}
+function remainText(c){const left=remainHours(c);if(left<0)return "";const mins=Math.floor(left*60);return "剩 "+(mins>=60?Math.floor(mins/60)+" 小時 "+(mins%60)+" 分":mins+" 分")+"打烊"}
 function openState(c){
   const{day,cur}=taipeiParts();
   const today=c.hours[day], yday=c.hours[(day+6)%7];const left=remainHours(c);
   if(left>=0){const close=(yday&&yday[1]>24&&cur<yday[1]-24)?yday[1]:today[1];
-    return{open:true,text:"營業中 · "+fmtH(close)+" 打烊（現在去還能待 "+(left>=1?left.toFixed(1)+" 小時":Math.floor(left*60)+" 分鐘")+"）"}}
+    return{open:true,text:"營業中 · "+fmtH(close)+" 打烊（"+remainText(c)+"，現在去還能待 "+(left>=1?left.toFixed(1)+" 小時":Math.floor(left*60)+" 分鐘")+"）"}}
   if(today&&cur<today[0])return{open:false,text:"尚未開店 · 今天 "+fmtH(today[0])+" 開門"};
   return{open:false,text:"已打烊"};
 }
@@ -145,20 +220,61 @@ function visible(){
   const q=(document.getElementById("search").value||"").trim().toLowerCase();
   const openOnly=document.getElementById("openNow").checked;
   const myOnly=document.getElementById("myRatedOnly").checked;
+  const favOnly=document.getElementById("favOnly").checked;
   const pf=document.getElementById("priceFilter").value;
   let list=CAFES.filter(c=>matchFilter(c)
     &&(areaFilter==="全部區域"||(c.areas||["台大公館"]).includes(areaFilter))
-    &&(!openOnly||remainHours(c)>=0)
+    &&(!openOnly||selectedDate||remainHours(c)>=0)
+    &&(!selectedDate||openOnDate(c,selectedDate))
+    &&(!favOnly||favorites.has(c.id))
     &&(!myOnly||myRatings[c.id])
     &&(pf==="all"||(priceMid(c)!=null&&((pf==="low"&&priceMid(c)<=150)||(pf==="mid"&&priceMid(c)>150&&priceMid(c)<=200)||(pf==="high"&&priceMid(c)>200))))
     &&(!q||(c.name+" "+c.addr+" "+(c.areas||[]).join(" ")+" "+priceText(c)+" "+c.tags.join(" ")+" "+(c.style||[]).join(" ")+" "+(c.intro||"")).toLowerCase().includes(q)));
   const sort=document.getElementById("sort").value;
   if(sort==="rating")list=[...list].sort((a,b)=>(b.rating||0)-(a.rating||0));
-  if(sort==="close")list=[...list].sort((a,b)=>closeToday(b)-closeToday(a));
+  if(sort==="close")list=[...list].sort((a,b)=>closeOffset(b)-closeOffset(a));
+  if(sort==="distance")list=[...list].sort((a,b)=>((distM(a)??1e12)-(distM(b)??1e12)));
+  if(sort==="rainy")list=[...list].sort((a,b)=>rainScore(b)-rainScore(a));
   if(sort==="remain")list=[...list].sort((a,b)=>remainHours(b)-remainHours(a));
   if(sort==="price")list=[...list].sort((a,b)=>(priceMid(a)??1e9)-(priceMid(b)??1e9));
   if(sort==="myrating")list=[...list].sort((a,b)=>((myRatings[b.id]||0)-(myRatings[a.id]||0))||((b.rating||0)-(a.rating||0)));
   return list;
+}
+// 雨天推薦 logic (transparent): seat capacity + unlimited time + quiet, from existing attributes.
+function rainScore(c){let sc=0;if(c.nomad){sc+=(c.nomad.seat||0)*2;if(c.nomad.limited==="no")sc+=3;sc+=(c.nomad.quiet||0)}if(c.unlimited)sc+=3;if(c.tags.includes("有鹹食"))sc+=1;return sc}
+function pickRandom(){
+  // From current filters, currently open only. Recent availability weighted:
+  // green x3, yellow x2, unknown x1, red x0.25 — unknown is not excluded.
+  let pool=visible().filter(c=>remainHours(c)>=0);
+  if(pool.length>1&&lastPickId)pool=pool.filter(c=>c.id!==lastPickId);
+  const panel=document.getElementById("pickPanel");
+  if(!pool.length){panel.style.display="block";panel.innerHTML="🎲 目前篩選下沒有營業中的店，試著放寬條件再抽。";return}
+  const weight=c=>{const r=reportOf(c.id);return !r?1:r.status==="green"?3:r.status==="yellow"?2:0.25};
+  let total=pool.reduce((a,c)=>a+weight(c),0),x=Math.random()*total,pick=pool[pool.length-1];
+  for(const c of pool){x-=weight(c);if(x<=0){pick=c;break}}
+  lastPickId=pick.id;
+  const r=reportOf(pick.id);
+  panel.style.display="block";
+  panel.innerHTML=`🎲 <b>就去這間：${esc(pick.name)}</b>（${esc((pick.areas||[]).join("／"))}）<br>${esc(openState(pick).text)}<br>空位近況：${r?STATUS[r.status].label+"（"+ago(r.ts)+"）":"⚪ 未知（超過 1 小時未更新）"} · ${esc(priceText(pick))}${distText(pick)}<div style="font-size:12px;color:#8a7f70">從目前篩選、營業中的 ${pool.length} 間抽出；有空位回報的店機率較高，未知不排除，客滿機率最低。</div><div class="acts"><button onclick="openDetail('${pick.id}')">查看詳情</button><button onclick="flyTo('${pick.id}')">地圖看位置</button><button onclick="pickRandom()">🎲 再抽一次</button><button onclick="document.getElementById('pickPanel').style.display='none'">關閉</button></div>`;
+  flyTo(pick.id);
+  const el=document.getElementById("card-"+pick.id);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("highlight");setTimeout(()=>el.classList.remove("highlight"),2500)}
+}
+const WMO={0:"☀️ 晴",1:"🌤️ 晴時多雲",2:"⛅ 多雲",3:"☁️ 陰",45:"🌫️ 霧",48:"🌫️ 霧",51:"🌦️ 毛毛雨",53:"🌦️ 毛毛雨",55:"🌦️ 毛毛雨",56:"🌦️ 凍毛毛雨",57:"🌦️ 凍毛毛雨",61:"🌧️ 小雨",63:"🌧️ 雨",65:"🌧️ 大雨",66:"🌧️ 凍雨",67:"🌧️ 凍雨",71:"🌨️ 雪",73:"🌨️ 雪",75:"🌨️ 大雪",77:"🌨️ 雪",80:"🌦️ 陣雨",81:"🌧️ 陣雨",82:"🌧️ 強陣雨",85:"🌨️ 陣雪",86:"🌨️ 陣雪",95:"⛈️ 雷雨",96:"⛈️ 雷雨",99:"⛈️ 雷雨"};
+function isRainyCode(code,precip){return precip>0||(code>=51&&code<=67)||(code>=80&&code<=82)||code>=95}
+async function fetchWeather(useApprox){
+  const bar=document.getElementById("weatherBar");
+  // Taipei center by default; if user already granted location, only a
+  // rounded (~1 km) approximation is sent to Open-Meteo.
+  const lat=useApprox&&userPos?userPos.lat.toFixed(2):"25.03";
+  const lng=useApprox&&userPos?userPos.lng.toFixed(2):"121.54";
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);
+    const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,precipitation&timezone=Asia%2FTaipei`,{signal:ctl.signal});
+    if(!res.ok)throw new Error(res.status);
+    const cur=(await res.json()).current;
+    weather={temp:cur.temperature_2m,code:cur.weather_code,rainy:isRainyCode(cur.weather_code,cur.precipitation||0)};
+    bar.innerHTML=`${WMO[cur.weather_code]||"🌡️"} 台北約 ${Math.round(cur.temperature_2m)}°C`+(weather.rainy?` · ☔ 正在下雨，排序可選「雨天推薦」（座位多／不限時優先）`:"");
+  }catch(e){weather=null;bar.textContent=""} // weather failure never breaks the site
 }
 function reportOf(id){const r=(isDemo?demoReports:reports)[id];if(!r)return null;if(nowMs()-r.ts>REPORT_TTL)return null;return r}
 function seatStatusHtml(c,st,r,prefix){
@@ -176,17 +292,21 @@ function render(){
   const list=document.getElementById("list");const vis=visible();
   list.innerHTML=`<div class="sub" style="padding:4px 2px">顯示 ${vis.length} / ${CAFES.length} 間</div>`+vis.map(c=>{
     const st=openState(c),r=reportOf(c.id);
-    return `<div class="card" id="card-${c.id}" onclick="openDetail('${c.id}')">
-      <h2>${esc(c.name)} <span style="color:#c98a3d;font-size:13px">${ratingText(c)}</span></h2>
+    const soon=st.open&&remainHours(c)>=0&&remainHours(c)<=1;
+    const dayH=selectedDate?openOnDate(c,selectedDate):null;
+    return `<div class="card ${favorites.has(c.id)&&r?"favHot":""}" id="card-${c.id}" onclick="openDetail('${c.id}')">
+      <h2>${favBtnHtml(c,true)}${esc(c.name)}${favorites.has(c.id)&&r?' <span style="color:#d33;font-size:12px">🔖 收藏的店有新回報</span>':""} <span style="color:#c98a3d;font-size:13px">${ratingText(c)}</span></h2>
       <div class="addr">${esc(c.addr)}</div>
       <div class="${st.open?"open":"closed"}" style="font-size:13px;margin-top:6px">${st.text}</div>
-      <div style="font-size:12px;color:#8a7f70">${hoursText(c)}</div>
+      <div style="font-size:12px;color:#8a7f70">${selectedDate?("🗓️ "+selectedDate+" "+(dayH?fmtH(dayH[0])+"–"+fmtH(dayH[1])+" 有開":"公休")):hoursText(c)}</div>
+      ${soon?`<div class="soon">⏰ 快打烊：${remainText(c)}</div>`:""}${distText(c)}
       <div class="tags">${(c.areas||["台大公館"]).map(a=>`<span class="tag area">📍 ${esc(a)}</span>`).join("")}${c.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${(c.style||[]).map(t=>`<span class="tag style">${esc(t)}</span>`).join("")}</div>
       <div style="font-size:13px">${esc(c.intro||c.note||"")}</div>
       <div class="price">${esc(priceText(c))}</div>
       ${myRatingHtml(c,true)}
       ${c.warn?`<div class="warn ${c.limit?"limit":""}">${esc(c.warn)}</div>`:""}
-      ${seatStatusHtml(c,st,r,"空位回報")}
+      ${seatStatusHtml(c,st,r,"空位回報")}${feelAggHtml(r)}
+      ${feelTagsHtml(c,st,true)}
       ${reportButtonsHtml(c,st,true)}
       <button class="detailBtn" onclick="event.stopPropagation();openDetail('${c.id}')">查看詳情：介紹／避坑／導航</button>
     </div>`}).join("")+(vis.length?"":"<p>沒有符合條件的店家，試著清除搜尋或篩選。</p>");
@@ -213,11 +333,12 @@ function fillDetail(id){
   <div class="hero" style="background:linear-gradient(135deg,${g[0]},${g[1]})">
     <button id="closeModal" onclick="closeDetail()">✕ 關閉</button>
     <div class="initial">${esc(c.name.slice(0,1))}</div>
-    <h2>${esc(c.name)}</h2><div class="addr">${esc(c.addr)} · ${ratingText(c)}</div>
+    <h2>${favBtnHtml(c,false)}${esc(c.name)}</h2><div class="addr">${esc(c.addr)} · ${ratingText(c)}</div>
     <div style="margin-top:8px">${(c.areas||["台大公館"]).map(a=>`<span class="tag">📍 ${esc(a)}</span>`).join("")}${(c.style||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
   </div>
   <div class="modalBody">
     <div class="${st.open?"open":"closed"}">${st.text}</div>
+    ${st.open&&remainHours(c)<=1?`<div class="soon">⏰ 快打烊：${remainText(c)}</div>`:""}${distText(c)}
     <h3>介紹</h3><p>${esc(c.intro||"")}</p><p>${esc(c.note||"")}</p>
     <h3>價格範圍</h3><p class="price">${esc(priceText(c))}</p><p>一般單杯飲品／低消的參考區間，實際價格以店家菜單為準。</p>
     <h3>我的評分（只存在這台裝置）</h3>${myRatingHtml(c,false)}
@@ -227,8 +348,10 @@ function fillDetail(id){
     <h3>讀書條件</h3>${c.nomad?nomadText(c):("<p>"+esc(c.study||"待確認")+"</p>")}
     <h3>營業時間</h3><table class="hours">${days.map((d,i)=>`<tr><td>${d}</td><td>${c.hours[i]?fmtH(c.hours[i][0])+"–"+fmtH(c.hours[i][1]):"公休"}</td></tr>`).join("")}</table>
     <h3>空位近況（1 小時內，超過 1 小時未更新顯示未知）</h3>
-    ${seatStatusHtml(c,st,r,"目前")}
+    ${seatStatusHtml(c,st,r,"目前")}${feelAggHtml(r)}
+    ${feelTagsHtml(c,st,false)}
     ${reportButtonsHtml(c,st,false)}
+    <h3>📊 熱門時段（歷史回報累積）</h3><div id="statsBox">${statsHtml(c.id)}</div>
     <h3>評論與導航</h3>
     <div class="links">
       <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">Google Maps 評論／照片</a>
@@ -237,6 +360,24 @@ function fillDetail(id){
     </div>
     <p class="src">價格範圍為公開菜單／食記整理的參考區間（標「參考」者來源較弱），實際以店家為準；我的評分只存在這台裝置的瀏覽器，不會上傳。資料來源：Cafe Nomad 公開 API（社群回報，插座／限時／安靜度等，可能過時）、公開部落格與店家資訊交叉核對；衝突處已在卡片標示，營業時間與低消請以店家公告為準。詳情頁視覺為依風格設計的圖像標題，非店家照片；實際照片與評論請見 Google Maps 連結。</p>
   </div>`;
+}
+let statsCache={};
+function statsHtml(id){
+  if(isDemo)return "<p>Demo 模式不顯示熱門時段。</p>";
+  const d=statsCache[id];
+  if(d===undefined){fetchStats(id);return "<p>載入中…</p>"}
+  if(!d||d.totalReports<5)return `<p>資料不足，累積回報後顯示（目前 ${d?d.totalReports:0} 筆，至少 5 筆才顯示，避免誤導）。</p>`;
+  const rows=d.hours.map(h=>{
+    const busy=(h.red*2+h.yellow)/Math.max(1,h.total); // 0=empty .. 2=full
+    const lab=busy>=1.2?"🔴 通常較滿":busy>=0.6?"🟡 普通":"🟢 通常有位";
+    return `<div class="hourRow"><span class="hlab">${String(h.hour).padStart(2,"0")}:00</span><span class="bar"><i style="width:${Math.round(busy/2*100)}%"></i></span><span>${lab}（${h.total} 筆）</span></div>`;
+  }).join("");
+  return rows+`<p class="src">依歷史空位回報按台北時間分時統計，共 ${d.totalReports} 筆；回報少時僅供參考。</p>`;
+}
+async function fetchStats(id){
+  statsCache[id]=null;
+  try{const res=await fetch("/api/stats?cafeId="+encodeURIComponent(id));if(res.ok)statsCache[id]=await res.json()}catch(e){}
+  if(detailId===id){const box=document.getElementById("statsBox");if(box)box.innerHTML=statsHtml(id)}
 }
 async function initMap(){
   if(typeof L==="undefined"){document.getElementById("map").innerHTML="<p style='padding:20px'>地圖程式載入失敗，請重新整理；左側清單仍可使用。</p>";return}
@@ -263,7 +404,7 @@ function updatePins(){
     if(vis.has(c.id)){if(!map.hasLayer(m))m.addTo(map)}else if(map.hasLayer(m))map.removeLayer(m);
     const st=openState(c),r=st.open?reportOf(c.id):null;
     m.setIcon(pinIcon(!st.open?"#8a8178":r?STATUS[r.status].color:UNKNOWN.color));
-    m.setPopupContent("<b>"+esc(c.name)+"</b><br>📍 "+esc((c.areas||["台大公館"]).join("／"))+"<br>"+esc(c.addr)+"<br>"+esc(priceText(c))+(myRatings[c.id]?"<br>我的評分：★ "+myRatings[c.id]+" / 5":"")+"<br>"+esc(st.text)+(st.open?(r?"<br>空位近況："+STATUS[r.status].label+"（"+ago(r.ts)+"）":"<br>空位近況："+UNKNOWN.label+"（超過 1 小時未更新）"):"<br>已打烊，無法回報空位"));
+    m.setPopupContent("<b>"+esc(c.name)+"</b><br>📍 "+esc((c.areas||["台大公館"]).join("／"))+"<br>"+esc(c.addr)+"<br>"+esc(priceText(c))+(myRatings[c.id]?"<br>我的評分：★ "+myRatings[c.id]+" / 5":"")+(favorites.has(c.id)?"<br>🔖 我的收藏":"")+(r&&r.tagCounts&&Object.keys(r.tagCounts).length?"<br>🏷️ "+Object.entries(r.tagCounts).map(([t,n])=>esc(t)+"×"+n).join("、"):"")+"<br>"+esc(st.text)+(st.open?(r?"<br>空位近況："+STATUS[r.status].label+"（"+ago(r.ts)+"）":"<br>空位近況："+UNKNOWN.label+"（超過 1 小時未更新）"):"<br>已打烊，無法回報空位"));
   });
 }
 function flyTo(id){const c=CAFES.find(x=>x.id===id);if(map&&c){map.flyTo([c.lat,c.lng],17);markers[id]&&markers[id].openPopup()}}
@@ -271,7 +412,7 @@ async function fetchReports(){
   if(isDemo)return;
   try{const res=await fetch("/api/reports");if(!res.ok)throw new Error(res.status);
     const data=await res.json();serverOffset=data.serverTime-Date.now();
-    reports={};(data.reports||[]).forEach(r=>reports[r.cafeId]={status:r.status,ts:r.ts});
+    reports={};(data.reports||[]).forEach(r=>reports[r.cafeId]={status:r.status,ts:r.ts,tagCounts:r.tagCounts||{}});
   }catch(e){/* keep previous data */}
   render();
 }
@@ -280,13 +421,15 @@ async function submitReport(cafeId,status){
   if(!cafe||!openState(cafe).open){toast("已打烊，無法回報空位");render();return}
   const last=cooldown[cafeId]||0;
   if(nowMs()-last<COOLDOWN_MS){toast("同一間店 5 分鐘內只能回報一次");return}
-  if(isDemo){demoReports[cafeId]={status,ts:nowMs()};cooldown[cafeId]=nowMs();render();toast("Demo 回報完成（不會真的送出）");return}
+  const tags=[...(pendingTags[cafeId]||[])];
+  const tagCounts={};tags.forEach(t=>tagCounts[t]=(tagCounts[t]||0)+1);
+  if(isDemo){demoReports[cafeId]={status,ts:nowMs(),tagCounts};cooldown[cafeId]=nowMs();delete pendingTags[cafeId];render();toast("Demo 回報完成（不會真的送出）");return}
   const prev=reports[cafeId];
-  reports[cafeId]={status,ts:nowMs()};cooldown[cafeId]=nowMs();render();
+  reports[cafeId]={status,ts:nowMs(),tagCounts};cooldown[cafeId]=nowMs();render();
   try{
-    const res=await fetch("/api/reports",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cafeId,status,clientId})});
+    const res=await fetch("/api/reports",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cafeId,status,clientId,tags})});
     if(!res.ok){const d=await res.json().catch(()=>({}));throw new Error(d.error||res.status)}
-    toast("回報完成，謝謝！");fetchReports();
+    delete pendingTags[cafeId];delete statsCache[cafeId];toast("回報完成，謝謝！");fetchReports();
   }catch(e){
     if(prev)reports[cafeId]=prev;else delete reports[cafeId];
     delete cooldown[cafeId];render();toast("回報失敗："+e.message);
@@ -301,7 +444,8 @@ function toggleDemo(){
     render();toast("Demo 模式：回報為模擬資料，不會真的送出；打烊店家同樣無法回報")}
   else fetchReports();
 }
-renderAreaFilters();renderFilters();initMap();render();fetchReports();
+(()=>{const dp=document.getElementById("datePick");dp.min=taipeiDateStr(0);dp.max=taipeiDateStr(30);dp.value=taipeiDateStr(0)})();
+renderAreaFilters();renderFilters();initMap();render();fetchReports();fetchWeather(false);
 setInterval(fetchReports,30000);
 setInterval(render,30000);
 </script>

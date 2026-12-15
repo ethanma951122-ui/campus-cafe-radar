@@ -6,42 +6,54 @@
 <title>校園咖啡廳雷達 | Campus Cafe Radar</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f3ee;color:#2b2620}
-header{padding:14px 18px;background:#fff;border-bottom:1px solid #e5ddd2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-h1{font-size:20px;margin:0}.sub{font-size:12px;color:#8a7f70}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f7f0e3;color:#4a3421}
+header{padding:14px 18px;background:#fffaf0;border-bottom:1px solid #e8dcc4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}.sub{font-size:12px;color:#8a6d3b}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 18px 0}
-.toolbar input[type=search]{flex:1;min-width:160px;padding:9px 12px;border:1px solid #d8cbb8;border-radius:999px;font-size:14px}
-.toolbar select{padding:8px;border:1px solid #d8cbb8;border-radius:999px;background:#fff;font-size:14px;min-height:36px}
+.toolbar input[type=search]{flex:1;min-width:160px;padding:9px 12px;border:1px solid #e0d0b4;border-radius:999px;font-size:14px;background:#fffaf0;color:#4a3421}
+.toolbar input[type=date]{padding:7px 10px;border:1px solid #e0d0b4;border-radius:999px;background:#fffaf0;color:#4a3421;font-size:14px}
+input[type=checkbox]{accent-color:#6f4e37}
+input:focus,select:focus,button:focus-visible{outline:2px solid #c98a3d;outline-offset:1px}
+.toolbar select{padding:8px;border:1px solid #e0d0b4;border-radius:999px;background:#fffaf0;color:#4a3421;font-size:14px;min-height:36px}
 .toolbar label{font-size:14px;display:flex;gap:5px;align-items:center}
 .filters{display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px}
-button{border:1px solid #d8cbb8;background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font-size:14px;min-height:36px}
-button.active{background:#7a4b21;color:#fff;border-color:#7a4b21}
+button{border:1px solid #e0d0b4;background:#fffaf0;color:#4a3421;border-radius:999px;padding:7px 14px;cursor:pointer;font-size:14px;min-height:36px}
+button.active{background:#6f4e37;color:#fff;border-color:#6f4e37}
 .layout{display:flex;gap:0;height:calc(100vh - 210px);min-height:440px}
 #list{width:420px;max-width:45vw;overflow-y:auto;padding:6px 14px 20px}
 #map{flex:1;min-height:300px}
-.card{background:#fff;border:1px solid #e5ddd2;border-radius:14px;padding:14px;margin:10px 0;cursor:pointer}
+.card{background:#fffaf0;border:1px solid #e8dcc4;border-radius:14px;padding:14px;margin:10px 0;cursor:pointer}
 .card.highlight{outline:2px solid #c98a3d}
-.card h2{font-size:16px;margin:0 0 4px}.addr{font-size:12px;color:#8a7f70}
+.card h2{font-size:16px;margin:0 0 4px}.addr{font-size:12px;color:#8a6d3b}
 .tags{margin:8px 0}.tag{display:inline-block;background:#f1e7d7;border-radius:999px;padding:2px 9px;font-size:12px;margin:2px 3px 2px 0}
-.tag.style{background:#e7eef5}
-.tag.area{background:#dce8d8;font-weight:700}
+.tag.style{background:#efe3cf}
+.tag.area{background:#e6ead2;font-weight:700}
 .warn{background:#fff3d6;border:1px solid #ecd28a;border-radius:8px;padding:6px 9px;font-size:12px;margin:8px 0}
 .limit{background:#fde2e2;border-color:#f0b4b4;font-weight:700}
 .open{color:#1e7d32;font-weight:700}.closed{color:#b3261e;font-weight:700}
 .report{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.report button{flex:1;font-size:13px;padding:6px 4px}
-.report button:disabled{opacity:.45;cursor:not-allowed;background:#f1e7d7;color:#8a7f70}
+.report button:disabled{opacity:.45;cursor:not-allowed;background:#f1e7d7;color:#8a6d3b}
 .closedNote{font-size:13px;margin-top:8px;color:#b3261e;font-weight:700}
 .status{font-size:13px;margin-top:8px}
-.price{font-size:13px;margin-top:6px;color:#7a4b21;font-weight:700}
+.price{font-size:13px;margin-top:6px;color:#8a6d3b;font-weight:700}
 .myRate{display:flex;gap:2px;align-items:center;margin-top:8px;font-size:13px;flex-wrap:wrap}
-.myRate .star{border:none;background:none;padding:2px 3px;font-size:20px;line-height:1;color:#d8cbb8;min-height:0}
+.myRate .star{border:none;background:none;padding:2px 3px;font-size:20px;line-height:1;color:#e0d0b4;min-height:0}
 .myRate .star.on{color:#e0a800}
-.myRate .clear{border:none;background:none;color:#8a7f70;font-size:12px;padding:2px 4px;min-height:0;text-decoration:underline}
-.detailBtn{margin-top:10px;width:100%}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2b2620;color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:10001;font-size:14px;max-width:90vw;text-align:center}
+.myRate .clear{border:none;background:none;color:#8a6d3b;font-size:12px;padding:2px 4px;min-height:0;text-decoration:underline}
+.detailBtn{margin-top:10px;width:100%;background:#6f4e37;color:#fff;border-color:#6f4e37;font-weight:700}
+#diceBtn{background:#6f4e37;color:#fff;border-color:#6f4e37;font-weight:700}
+.report button:hover:not(:disabled){border-color:#6f4e37;background:#f3e7d3}
+#weatherBar{background:#fffaf0;border:1px solid #e8dcc4;border-radius:999px;margin:8px 18px 0;padding:6px 14px;display:inline-block}
+#weatherBar:empty{display:none}
+.leaflet-popup-content-wrapper{background:#fffaf0;color:#4a3421;border-radius:12px}
+.leaflet-popup-tip{background:#fffaf0}
+.leaflet-bar a{background:#fffaf0;color:#4a3421;border-color:#e8dcc4}
+.leaflet-control-attribution{background:rgba(255,250,240,.85)!important;color:#8a6d3b}
+#map{background:#f1e7d7}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#4a3421;color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:10001;font-size:14px;max-width:90vw;text-align:center}
 .pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 #modalBg{position:fixed;inset:0;background:rgba(30,24,18,.55);display:none;z-index:10000;overflow-y:auto;padding:18px 12px}
-#modal{background:#fff;max-width:640px;margin:0 auto;border-radius:18px;overflow:hidden}
+#modal{background:#fffaf0;color:#4a3421;max-width:640px;margin:0 auto;border-radius:18px;overflow:hidden}
 .hero{padding:26px 22px;color:#fff;position:relative}
 .hero .initial{font-size:44px;font-weight:800;opacity:.95}
 .hero h2{margin:6px 0 2px;font-size:22px}
@@ -54,22 +66,22 @@ button.active{background:#7a4b21;color:#fff;border-color:#7a4b21}
 .bar i{display:block;height:100%;background:#c98a3d}
 .pitfall{background:#fff3d6;border:1px solid #ecd28a;border-radius:10px;padding:8px 12px;margin:6px 0}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.links a{border:1px solid #d8cbb8;border-radius:999px;padding:8px 14px;text-decoration:none;color:#7a4b21;font-size:14px;background:#fff}
-.src{font-size:12px;color:#8a7f70;margin-top:14px}
+.links a{border:1px solid #e0d0b4;border-radius:999px;padding:8px 14px;text-decoration:none;color:#6f4e37;font-size:14px;background:#fffaf0}
+.src{font-size:12px;color:#8a6d3b;margin-top:14px}
 table.hours{border-collapse:collapse;font-size:13px}table.hours td{padding:2px 14px 2px 0}
-.favBtn{border:none;background:none;font-size:18px;padding:2px 4px;min-height:0;color:#d8cbb8}
+.favBtn{border:none;background:none;font-size:18px;padding:2px 4px;min-height:0;color:#e0d0b4}
 .favBtn.on{color:#d33}
-.card.favHot{outline:2px solid #d33;background:#fff8f5}
+.card.favHot{outline:2px solid #d33;background:#fff6ea}
 .soon{background:#fde2e2;border:1px solid #f0b4b4;border-radius:8px;padding:5px 9px;font-size:12px;margin:6px 0;font-weight:700;color:#b3261e}
 .feelTags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
 .feelTags button{font-size:12px;padding:4px 10px;min-height:30px}
-.feelTags button.on{background:#2f5d50;color:#fff;border-color:#2f5d50}
-.feelAgg{font-size:12px;color:#2f5d50;margin-top:6px}
-.dist{font-size:13px;color:#24506b;font-weight:700;margin-top:4px}
-#pickPanel{display:none;margin:0 18px;padding:12px 16px;background:#fff8ec;border:2px solid #c98a3d;border-radius:14px;font-size:14px}
+.feelTags button.on{background:#6f4e37;color:#fff;border-color:#6f4e37}
+.feelAgg{font-size:12px;color:#6f4e37;margin-top:6px}
+.dist{font-size:13px;color:#6f4e37;font-weight:700;margin-top:4px}
+#pickPanel{display:none;margin:0 18px;padding:12px 16px;background:#fffaf0;border:2px solid #c98a3d;border-radius:14px;font-size:14px}
 #pickPanel .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-#weatherBar{padding:0 18px;font-size:13px;color:#5a4f42}
-.dateNote{font-size:12px;color:#8a7f70;padding:0 18px}
+#weatherBar{padding:0 18px;font-size:13px;color:#8a6d3b}
+.dateNote{font-size:12px;color:#8a6d3b;padding:0 18px}
 .hourRow{display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0}
 .hourRow .hlab{width:52px}.hourRow .bar{flex:1}
 @media(max-width:760px){.layout{flex-direction:column;height:auto}#map{order:-1;height:320px;flex:none}#list{width:100%;max-width:none;overflow:visible}}
@@ -123,7 +135,7 @@ const FILTERS=["全部店家","深夜爆肝","插座多","小組討論","有鹹�
 const STATUS={green:{label:"🟢 很多位",color:"#2e9e4f"},yellow:{label:"🟡 剩少數",color:"#e0a800"},red:{label:"🔴 已客滿",color:"#d33"}};
 const UNKNOWN={label:"⚪ 未知",color:"#b8b0a4"}; // no report within the last hour: not seats, not full
 const REPORT_TTL=60*60*1000, COOLDOWN_MS=5*60*1000;
-const GRADS=[["#7a4b21","#c98a3d"],["#2f5d50","#7fb069"],["#4a3a75","#9d8bd0"],["#8c3b2e","#e07a5f"],["#24506b","#5aa9c9"],["#6b2440","#c95a7d"]];
+const GRADS=[["#4a3421","#6f4e37"],["#6f4e37","#a67c52"],["#5c4033","#8a6d3b"],["#3e2a1e","#7a5230"],["#6b4a2f","#b08968"],["#4a3421","#97785a"]];
 let filter="全部店家", areaFilter="全部區域", isDemo=false, reports={}, demoReports={}, cooldown={}, serverOffset=0, markers={}, map=null, detailId=null;
 const clientId=(()=>{let id=localStorage.getItem("cafe_client_id");if(!id){id=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("cafe_client_id",id)}return id})();
 const nowMs=()=>Date.now()+serverOffset;
@@ -140,7 +152,7 @@ function toggleFeelTag(id,t){const set=pendingTags[id]||(pendingTags[id]=new Set
 function feelTagsHtml(c,st,stop){
   if(!st.open)return "";
   const sel=pendingTags[c.id]||new Set();
-  return `<div class="feelTags"><span style="font-size:12px;color:#8a7f70;align-self:center">回報時可加感覺標籤（選填）：</span>${FEELING_TAGS.map(t=>`<button class="${sel.has(t)?"on":""}" onclick="${stop?"event.stopPropagation();":""}toggleFeelTag('${c.id}','${t}')">${t}</button>`).join("")}</div>`;
+  return `<div class="feelTags"><span style="font-size:12px;color:#8a6d3b;align-self:center">回報時可加感覺標籤（選填）：</span>${FEELING_TAGS.map(t=>`<button class="${sel.has(t)?"on":""}" onclick="${stop?"event.stopPropagation();":""}toggleFeelTag('${c.id}','${t}')">${t}</button>`).join("")}</div>`;
 }
 function feelAggHtml(r){
   const tc=r&&r.tagCounts;if(!tc)return "";
@@ -255,7 +267,7 @@ function pickRandom(){
   lastPickId=pick.id;
   const r=reportOf(pick.id);
   panel.style.display="block";
-  panel.innerHTML=`🎲 <b>就去這間：${esc(pick.name)}</b>（${esc((pick.areas||[]).join("／"))}）<br>${esc(openState(pick).text)}<br>空位近況：${r?STATUS[r.status].label+"（"+ago(r.ts)+"）":"⚪ 未知（超過 1 小時未更新）"} · ${esc(priceText(pick))}${distText(pick)}<div style="font-size:12px;color:#8a7f70">從目前篩選、營業中的 ${pool.length} 間抽出；有空位回報的店機率較高，未知不排除，客滿機率最低。</div><div class="acts"><button onclick="openDetail('${pick.id}')">查看詳情</button><button onclick="flyTo('${pick.id}')">地圖看位置</button><button onclick="pickRandom()">🎲 再抽一次</button><button onclick="document.getElementById('pickPanel').style.display='none'">關閉</button></div>`;
+  panel.innerHTML=`🎲 <b>就去這間：${esc(pick.name)}</b>（${esc((pick.areas||[]).join("／"))}）<br>${esc(openState(pick).text)}<br>空位近況：${r?STATUS[r.status].label+"（"+ago(r.ts)+"）":"⚪ 未知（超過 1 小時未更新）"} · ${esc(priceText(pick))}${distText(pick)}<div style="font-size:12px;color:#8a6d3b">從目前篩選、營業中的 ${pool.length} 間抽出；有空位回報的店機率較高，未知不排除，客滿機率最低。</div><div class="acts"><button onclick="openDetail('${pick.id}')">查看詳情</button><button onclick="flyTo('${pick.id}')">地圖看位置</button><button onclick="pickRandom()">🎲 再抽一次</button><button onclick="document.getElementById('pickPanel').style.display='none'">關閉</button></div>`;
   flyTo(pick.id);
   const el=document.getElementById("card-"+pick.id);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("highlight");setTimeout(()=>el.classList.remove("highlight"),2500)}
 }
@@ -298,7 +310,7 @@ function render(){
       <h2>${favBtnHtml(c,true)}${esc(c.name)}${favorites.has(c.id)&&r?' <span style="color:#d33;font-size:12px">🔖 收藏的店有新回報</span>':""} <span style="color:#c98a3d;font-size:13px">${ratingText(c)}</span></h2>
       <div class="addr">${esc(c.addr)}</div>
       <div class="${st.open?"open":"closed"}" style="font-size:13px;margin-top:6px">${st.text}</div>
-      <div style="font-size:12px;color:#8a7f70">${selectedDate?("🗓️ "+selectedDate+" "+(dayH?fmtH(dayH[0])+"–"+fmtH(dayH[1])+" 有開":"公休")):hoursText(c)}</div>
+      <div style="font-size:12px;color:#8a6d3b">${selectedDate?("🗓️ "+selectedDate+" "+(dayH?fmtH(dayH[0])+"–"+fmtH(dayH[1])+" 有開":"公休")):hoursText(c)}</div>
       ${soon?`<div class="soon">⏰ 快打烊：${remainText(c)}</div>`:""}${distText(c)}
       <div class="tags">${(c.areas||["台大公館"]).map(a=>`<span class="tag area">📍 ${esc(a)}</span>`).join("")}${c.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${(c.style||[]).map(t=>`<span class="tag style">${esc(t)}</span>`).join("")}</div>
       <div style="font-size:13px">${esc(c.intro||c.note||"")}</div>

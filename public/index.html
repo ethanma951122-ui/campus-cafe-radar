@@ -60,6 +60,14 @@ button.active{background:#6f4e37;color:#fff;border-color:#6f4e37}
 .pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 #modalBg{position:fixed;inset:0;background:rgba(30,24,18,.55);display:none;z-index:10000;overflow-y:auto;padding:18px 12px}
 #modal{background:#fffaf0;color:#4a3421;max-width:640px;margin:0 auto;border-radius:18px;overflow:hidden}
+#confirmBg{position:fixed;inset:0;background:rgba(30,24,18,.6);display:none;z-index:10002;align-items:center;justify-content:center;padding:18px 12px}
+#confirmBox{background:#fffaf0;color:#4a3421;max-width:420px;width:100%;border-radius:18px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#confirmBox h2{margin:0 0 10px;font-size:18px}
+#confirmBox .summary{background:#f7f0e3;border:1px solid #e8dcc4;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.8}
+#confirmBox .hint{font-size:13px;color:#8a6d3b;margin:10px 0 0}
+#confirmBox .acts{display:flex;gap:10px;margin-top:16px}
+#confirmBox .acts button{flex:1;padding:11px 14px;font-size:15px}
+#confirmYes{background:#6f4e37;color:#fff;border-color:#6f4e37;font-weight:700}
 .hero{padding:26px 22px;color:#fff;position:relative}
 .hero .initial{font-size:44px;font-weight:800;opacity:.95}
 .hero h2{margin:6px 0 2px;font-size:22px}
@@ -135,6 +143,17 @@ table.hours{border-collapse:collapse;font-size:13px}table.hours td{padding:2px 1
 <div id="routePanel"></div>
 <div class="layout"><div id="list"></div><div id="map"></div></div>
 <div id="modalBg" onclick="if(event.target===this)closeDetail()"><div id="modal"></div></div>
+<div id="confirmBg" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" onclick="if(event.target===this)cancelReport()">
+  <div id="confirmBox">
+    <h2 id="confirmTitle">確認送出回報？</h2>
+    <div class="summary" id="confirmSummary"></div>
+    <p class="hint">請確認店家與狀態無誤，避免手滑誤報；同一間店 5 分鐘內只能回報一次。</p>
+    <div class="acts">
+      <button id="confirmNo" onclick="cancelReport()">取消</button>
+      <button id="confirmYes" onclick="confirmReport()">確認回報</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -434,7 +453,7 @@ function seatStatusHtml(c,st,r,prefix){
 }
 function reportButtonsHtml(c,st,stop){
   const dis=st.open?"":" disabled title=\"已打烊，無法回報\"";
-  return `<div class="report">${Object.keys(STATUS).map(s=>`<button${dis} onclick="${stop?"event.stopPropagation();":""}submitReport('${c.id}','${s}')">${STATUS[s].label}</button>`).join("")}</div>`;
+  return `<div class="report">${Object.keys(STATUS).map(s=>`<button${dis} onclick="${stop?"event.stopPropagation();":""}askReport('${c.id}','${s}')">${STATUS[s].label}</button>`).join("")}</div>`;
 }
 function ago(ts){const m=Math.floor((nowMs()-ts)/60000);return m<1?"剛剛":m+" 分鐘前"}
 function ratingText(c){return c.rating?("★ "+c.rating):"評分待確認"}
@@ -566,12 +585,31 @@ async function fetchReports(){
   }catch(e){/* keep previous data */}
   render();
 }
-async function submitReport(cafeId,status){
+let pendingReport=null; // {cafeId,status,tags} awaiting confirmation, to avoid accidental taps
+function askReport(cafeId,status){
   const cafe=CAFES.find(x=>x.id===cafeId);
   if(!cafe||!openState(cafe).open){toast("已打烊，無法回報空位");render();return}
   const last=cooldown[cafeId]||0;
   if(nowMs()-last<COOLDOWN_MS){toast("同一間店 5 分鐘內只能回報一次");return}
   const tags=[...(pendingTags[cafeId]||[])];
+  pendingReport={cafeId,status,tags};
+  document.getElementById("confirmSummary").innerHTML=
+    `☕ 店家：<b>${esc(cafe.name)}</b><br>🪑 空位狀態：<b>${STATUS[status].label}</b><br>🏷️ 感覺標籤：${tags.length?tags.map(esc).join("、"):"（無）"}`+(isDemo?`<br>🧪 Demo 模式：不會真的送出`:"");
+  const bg=document.getElementById("confirmBg");bg.style.display="flex";
+  document.getElementById("confirmYes").focus();
+}
+function cancelReport(){pendingReport=null;document.getElementById("confirmBg").style.display="none"}
+function confirmReport(){
+  const p=pendingReport;cancelReport();
+  if(p)submitReport(p.cafeId,p.status,p.tags);
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pendingReport)cancelReport()});
+async function submitReport(cafeId,status,confirmedTags){
+  const cafe=CAFES.find(x=>x.id===cafeId);
+  if(!cafe||!openState(cafe).open){toast("已打烊，無法回報空位");render();return}
+  const last=cooldown[cafeId]||0;
+  if(nowMs()-last<COOLDOWN_MS){toast("同一間店 5 分鐘內只能回報一次");return}
+  const tags=confirmedTags||[...(pendingTags[cafeId]||[])];
   const tagCounts={};tags.forEach(t=>tagCounts[t]=(tagCounts[t]||0)+1);
   if(isDemo){demoReports[cafeId]={status,ts:nowMs(),tagCounts};cooldown[cafeId]=nowMs();delete pendingTags[cafeId];render();toast("Demo 回報完成（不會真的送出）");return}
   const prev=reports[cafeId];

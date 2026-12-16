@@ -289,7 +289,7 @@ const SCENARIOS=[
  ["before8","⏰ 早八前","今天 8 點前開門"],
  ["latenight","🌙 深夜","今天營業到 24 點後"],
  ["deadline","📝 趕報告","不限時＋插座≥4＋現在還能待≥3 小時"],
- ["examweek","📚 期中考週","安靜≥4＋不限時＋現在還能待≥2 小時"],
+ ["examweek","📚 期中期末週","安靜≥4＋不限時＋現在還能待≥2 小時"],
 ];
 function todayHours(c){return c.hours[taipeiParts().day]}
 function isUnlimited(c){return (c.unlimited===true||(c.nomad&&c.nomad.limited==="no"))&&!c.limit}

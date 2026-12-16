@@ -136,8 +136,24 @@ async function handleStats(url, env) {
             SUM(CASE WHEN status = 'red' THEN 1 ELSE 0 END) AS red
      FROM reports WHERE cafe_id = ? GROUP BY hour ORDER BY hour`
   ).bind(cafeId).all();
+  await ensureSchema(env);
+  // Feeling-tag counts per Taipei hour for the 安靜度預報 (aggregate only).
+  const tagRows = await env.DB.prepare(
+    `SELECT CAST(((created_at / 3600000) + 8) % 24 AS INTEGER) AS hour, tags
+     FROM reports WHERE cafe_id = ? AND tags IS NOT NULL`
+  ).bind(cafeId).all();
+  const tagByHour = {};
+  for (const row of tagRows.results || []) {
+    const t = tagByHour[row.hour] || (tagByHour[row.hour] = { quietTags: 0, noisyTags: 0 });
+    for (const tag of parseTags(row.tags)) {
+      if (tag === "安靜") t.quietTags++;
+      if (tag === "有點吵") t.noisyTags++;
+    }
+  }
   const hours = (results || []).map((r) => ({
     hour: r.hour, total: r.total, green: r.green, yellow: r.yellow, red: r.red,
+    quietTags: tagByHour[r.hour]?.quietTags || 0,
+    noisyTags: tagByHour[r.hour]?.noisyTags || 0,
   }));
   return json({
     cafeId,

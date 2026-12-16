@@ -19,6 +19,12 @@ input:focus,select:focus,button:focus-visible{outline:2px solid #c98a3d;outline-
 .filters{display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px}
 button{border:1px solid #e0d0b4;background:#fffaf0;color:#4a3421;border-radius:999px;padding:7px 14px;cursor:pointer;font-size:14px;min-height:36px}
 button.active{background:#6f4e37;color:#fff;border-color:#6f4e37}
+.scorePanel{display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:4px 18px 10px;font-size:13px;color:#4a3421}
+.scorePanel label{display:flex;gap:6px;align-items:center}
+.scorePanel input[type=range]{width:90px}
+.dimLine{font-size:12px;color:#8a6d3b;margin-top:4px}
+#routePanel{padding:0 18px}
+#routePanel .routeBox{background:#fffaf0;border:1px solid #e8dcc4;border-radius:12px;padding:12px 14px;margin:6px 0;font-size:14px}
 .layout{display:flex;gap:0;height:calc(100vh - 210px);min-height:440px}
 #list{width:420px;max-width:45vw;overflow-y:auto;padding:6px 14px 20px}
 #map{flex:1;min-height:300px}
@@ -99,6 +105,7 @@ table.hours{border-collapse:collapse;font-size:13px}table.hours td{padding:2px 1
   <label><input type="checkbox" id="favOnly" onchange="render()"> 🔖 只看收藏</label>
   <button id="diceBtn" onclick="pickRandom()">🎲 幫我選一間</button>
   <button id="locBtn" onclick="locateMe()">📍 離我最近</button>
+  <button id="routeBtn" onclick="planRoute()">🗺️ 跑咖路線（收藏）</button>
   <label>🗓️ <input type="date" id="datePick" onchange="onDateChange()"></label>
   <button id="todayBtn" onclick="backToToday()" style="display:none">回到今天</button>
   <select id="priceFilter" onchange="render()" title="依價格區間中點分類；價格未知不列入">
@@ -123,6 +130,9 @@ table.hours{border-collapse:collapse;font-size:13px}table.hours td{padding:2px 1
 <div id="pickPanel"></div>
 <div class="filters" id="areaFilters" style="padding-bottom:0"></div>
 <div class="filters" id="filters"></div>
+<div class="filters" id="scenarioFilters" style="padding-top:0"></div>
+<div class="scorePanel" id="scorePanel"></div>
+<div id="routePanel"></div>
 <div class="layout"><div id="list"></div><div id="map"></div></div>
 <div id="modalBg" onclick="if(event.target===this)closeDetail()"><div id="modal"></div></div>
 <div id="toast"></div>
@@ -136,7 +146,7 @@ const STATUS={green:{label:"🟢 很多位",color:"#2e9e4f"},yellow:{label:"🟡
 const UNKNOWN={label:"⚪ 未知",color:"#b8b0a4"}; // no report within the last hour: not seats, not full
 const REPORT_TTL=60*60*1000, COOLDOWN_MS=5*60*1000;
 const GRADS=[["#4a3421","#6f4e37"],["#6f4e37","#a67c52"],["#5c4033","#8a6d3b"],["#3e2a1e","#7a5230"],["#6b4a2f","#b08968"],["#4a3421","#97785a"]];
-let filter="全部店家", areaFilter="全部區域", isDemo=false, reports={}, demoReports={}, cooldown={}, serverOffset=0, markers={}, map=null, detailId=null;
+let filter="全部店家", areaFilter="全部區域", scenario=null, scoreMin={quiet:0,socket:0,wifi:0,seat:0}, routeLine=null, isDemo=false, reports={}, demoReports={}, cooldown={}, serverOffset=0, markers={}, map=null, detailId=null;
 const clientId=(()=>{let id=localStorage.getItem("cafe_client_id");if(!id){id=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("cafe_client_id",id)}return id})();
 const nowMs=()=>Date.now()+serverOffset;
 // Personal ratings: stored only in this browser's localStorage, never sent to the server.
@@ -228,13 +238,141 @@ function matchFilter(c){
   if(filter==="安靜")return c.quiet===true||(c.nomad&&c.nomad.quiet>=4);
   return c.tags.includes(filter);
 }
+
+// ===== 2026-12-16 selected features 1,2,3,4,9 =====
+// 1) 四維評分下限篩選: Cafe Nomad scores when available; otherwise derived
+// from existing tags/study text and marked 推估 (~). Never presented as measured.
+function dimScores(c){
+  const n=c.nomad||{}, st=c.study||"", sty=(c.style||[]).join(" ");
+  const has=(...ws)=>ws.some(w=>st.includes(w)||sty.includes(w));
+  let quiet;
+  if(n.quiet)quiet={v:n.quiet,est:false};
+  else if(has("全店安靜","禁止交談"))quiet={v:5,est:true};
+  else if(c.quiet===true||has("安靜"))quiet={v:has("不算安靜","不適合需要絕對安靜","較吵","不適合需要高度安靜")?2.5:4,est:true};
+  else if(c.quiet===false)quiet={v:2.5,est:true};
+  else quiet={v:3,est:true};
+  let socket;
+  if(n.socket==="yes")socket={v:5,est:false};
+  else if(n.socket==="maybe")socket={v:3,est:false};
+  else if(n.socket==="no")socket={v:1,est:false};
+  else if(c.tags.includes("插座多")||has("插座多","每桌有插座","每座位有插座"))socket={v:5,est:true};
+  else if(has("無插座"))socket={v:1,est:true};
+  else if(has("插座少","僅部分座位","部分座位有插座"))socket={v:3,est:true};
+  else if(has("有插座","插座"))socket={v:4,est:true};
+  else socket={v:3,est:true};
+  let wifi;
+  if(n.wifi)wifi={v:n.wifi,est:false};
+  else if(has("Wi-Fi強","WiFi強"))wifi={v:5,est:true};
+  else if(has("無 Wi-Fi","無Wi-Fi"))wifi={v:1,est:true};
+  else if(has("Wi-Fi","WiFi"))wifi={v:4,est:true};
+  else wifi={v:3,est:true};
+  let seat;
+  if(n.seat)seat={v:n.seat,est:false};
+  else if(has("座位寬敞","寬敞座位","座位多","大空間","多樓層","明亮寬敞"))seat={v:4.5,est:true};
+  else if(has("座位寬","寬敞"))seat={v:4,est:true};
+  else seat={v:3,est:true};
+  return{quiet,socket,wifi,seat};
+}
+const DIMS=[["quiet","安靜"],["socket","插座"],["wifi","Wi-Fi"],["seat","座位"]];
+function matchScores(c){const d=dimScores(c);return DIMS.every(([k])=>d[k].v>=scoreMin[k])}
+function dimLineHtml(c){const d=dimScores(c);return `<div class="dimLine">🎚️ ${DIMS.map(([k,lab])=>`${lab} ${d[k].est?"~":""}${d[k].v}`).join(" · ")}（~為依標籤推估）</div>`}
+function renderScorePanel(){
+  document.getElementById("scorePanel").innerHTML="<span>🎚️ 評分下限：</span>"+DIMS.map(([k,lab])=>
+    `<label>${lab} ≥ <b id="scoreVal-${k}">${scoreMin[k]||"不限"}</b><input type="range" min="0" max="5" step="0.5" value="${scoreMin[k]}" oninput="setScoreMin('${k}',this.value)"></label>`).join("")
+    +`<button onclick="resetScores()">清除下限</button><span style="color:#8a6d3b">Cafe Nomad 實測優先，其餘依標籤推估（~）</span>`;
+}
+function setScoreMin(k,v){scoreMin[k]=Number(v);document.getElementById("scoreVal-"+k).textContent=scoreMin[k]||"不限";render()}
+function resetScores(){scoreMin={quiet:0,socket:0,wifi:0,seat:0};renderScorePanel();render()}
+// 2) 情境標籤: one-click rules from today's hours + existing attributes.
+const SCENARIOS=[
+ ["morning","🌅 晨型","今天 9 點前開門"],
+ ["before8","⏰ 早八前","今天 8 點前開門"],
+ ["latenight","🌙 深夜","今天營業到 24 點後"],
+ ["deadline","📝 趕報告","不限時＋插座≥4＋現在還能待≥3 小時"],
+ ["examweek","📚 期中考週","安靜≥4＋不限時＋現在還能待≥2 小時"],
+];
+function todayHours(c){return c.hours[taipeiParts().day]}
+function isUnlimited(c){return (c.unlimited===true||(c.nomad&&c.nomad.limited==="no"))&&!c.limit}
+function matchScenario(c){
+  if(!scenario)return true;
+  const t=todayHours(c), d=dimScores(c);
+  if(scenario==="morning")return !!t&&t[0]<=9;
+  if(scenario==="before8")return !!t&&t[0]<=8;
+  if(scenario==="latenight")return !!t&&t[1]>=24;
+  if(scenario==="deadline")return isUnlimited(c)&&d.socket.v>=4&&remainHours(c)>=3;
+  if(scenario==="examweek")return d.quiet.v>=4&&isUnlimited(c)&&remainHours(c)>=2;
+  return true;
+}
+function renderScenarios(){
+  document.getElementById("scenarioFilters").innerHTML=SCENARIOS.map(([k,lab,rule])=>
+    `<button class="${scenario===k?"active":""}" title="${rule}" onclick="setScenario('${k}')">${lab}</button>`).join("")
+    +(scenario?`<span style="font-size:12px;color:#8a6d3b;align-self:center">${SCENARIOS.find(x=>x[0]===scenario)[2]}</span>`:"");
+}
+function setScenario(k){scenario=scenario===k?null:k;renderScenarios();render()}
+// 3) 座位預測 + 4) 安靜度預報: from /api/stats hourly aggregates.
+// Insufficient history is stated explicitly; no fabricated trend.
+function busyScore(h){return h&&h.total?(h.red*2+h.yellow)/h.total:null} // 0 empty .. 2 full
+function busyLabel(b){return b>=1.2?"🔴 通常較滿":b>=0.6?"🟡 普通":"🟢 通常有位"}
+function openAtHour(c,hour){const t=todayHours(c);if(!t)return false;return (hour>=t[0]&&hour<t[1])||(t[1]>24&&hour<t[1]-24)}
+function predictHtml(c,d){
+  if(!d||d.totalReports<5)return `<h4>🔮 座位預測（未來 1–2 小時）</h4><p>資料不足，累積回報後顯示（目前 ${d?d.totalReports:0} 筆，至少 5 筆才預測，避免誤導）。</p>`;
+  const curH=Math.floor(taipeiParts().cur);
+  const rows=[1,2].map(off=>{
+    const h=(curH+off)%24, row=d.hours.find(x=>x.hour===h);
+    if(!openAtHour(c,h))return `<div class="hourRow"><span class="hlab">${String(h).padStart(2,"0")}:00</span><span>該時段未營業，不預測</span></div>`;
+    if(!row||row.total<3)return `<div class="hourRow"><span class="hlab">${String(h).padStart(2,"0")}:00</span><span>該時段歷史回報不足（${row?row.total:0} 筆），無法預測</span></div>`;
+    const b=busyScore(row);
+    const conf=row.total>=30?"信心高":row.total>=15?"信心中":"信心低";
+    return `<div class="hourRow"><span class="hlab">${String(h).padStart(2,"0")}:00</span><span class="bar"><i style="width:${Math.round(b/2*100)}%"></i></span><span>預測 ${busyLabel(b)}（依 ${row.total} 筆歷史，${conf}）</span></div>`;
+  }).join("");
+  return `<h4>🔮 座位預測（未來 1–2 小時）</h4>${rows}<p class="src">依歷史回報同時段平均推估，不是即時座位；實際以近 1 小時回報為準。</p>`;
+}
+function quietForecastHtml(d){
+  const rows=(d&&d.hours||[]).filter(h=>(h.quietTags||0)+(h.noisyTags||0)>=3);
+  const totalTag=(d&&d.hours||[]).reduce((a,h)=>a+(h.quietTags||0)+(h.noisyTags||0),0);
+  if(!rows.length)return `<h4>🤫 安靜度預報（依感覺標籤）</h4><p>資料不足：安靜／有點吵標籤累積 ${totalTag} 筆，單一時段至少 3 筆才顯示安靜機率。</p>`;
+  return `<h4>🤫 安靜度預報（依感覺標籤）</h4>`+rows.map(h=>{
+    const q=h.quietTags||0,n=h.noisyTags||0,pct=Math.round(q/(q+n)*100);
+    return `<div class="hourRow"><span class="hlab">${String(h.hour).padStart(2,"0")}:00</span><span class="bar"><i style="width:${pct}%"></i></span><span>安靜機率約 ${pct}%（安靜 ${q}／有點吵 ${n}）</span></div>`;
+  }).join("")+`<p class="src">依歷史感覺標籤統計，標籤少時僅供參考。</p>`;
+}
+// 9) 跑咖路線規劃: nearest-neighbor order over favorites + Google Maps link.
+function havM(a,b){const R=6371000,dLa=(b.lat-a.lat)*Math.PI/180,dLn=(b.lng-a.lng)*Math.PI/180;
+  const x=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLn/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x))}
+function planRoute(){
+  const panel=document.getElementById("routePanel");
+  const favs=CAFES.filter(c=>favorites.has(c.id));
+  if(favs.length<2){panel.innerHTML=`<div class="routeBox">🗺️ 跑咖路線：先收藏至少 2 間店（目前 ${favs.length} 間），再按一次規劃步行順序。</div>`;return}
+  const stops=favs.slice(0,10), note=favs.length>10?`（收藏 ${favs.length} 間，先規劃前 10 間）`:"";
+  let cur=userPos?{lat:userPos.lat,lng:userPos.lng,name:"我的位置"}:stops[0];
+  const rest=userPos?[...stops]:stops.slice(1), order=userPos?[]:[stops[0]];
+  let totalM=0;
+  while(rest.length){let bi=0,bd=1e18;rest.forEach((c,i)=>{const d=havM(cur,c);if(d<bd){bd=d;bi=i}});
+    totalM+=bd;cur=rest.splice(bi,1)[0];order.push(cur)}
+  const walkM=Math.round(totalM*1.3), walkMin=Math.max(1,Math.round(walkM/80));
+  const dest=order[order.length-1], way=order.slice(0,-1);
+  const gurl="https://www.google.com/maps/dir/?api=1&travelmode=walking"
+    +(userPos?`&origin=${userPos.lat},${userPos.lng}`:"")
+    +`&destination=${dest.lat},${dest.lng}`
+    +(way.length?`&waypoints=${way.map(c=>c.lat+","+c.lng).join("|")}`:"");
+  panel.innerHTML=`<div class="routeBox">🗺️ <b>跑咖路線</b>${note}：${userPos?"我的位置 → ":""}${order.map((c,i)=>`${i+1}. ${esc(c.name)}`).join(" → ")}
+    <br>直線距離合計約 ${(totalM/1000).toFixed(1)} 公里，步行估計約 ${(walkM/1000).toFixed(1)} 公里／${walkMin} 分鐘（直線×1.3 粗估，實際以導航為準）
+    <br><a target="_blank" rel="noopener" href="${gurl}">在 Google Maps 開啟步行導航</a>
+    <button onclick="clearRoute()" style="margin-left:8px">清除路線</button></div>`;
+  if(map&&window.L){if(routeLine)routeLine.remove();
+    routeLine=L.polyline(order.map(c=>[c.lat,c.lng]),{color:"#6f4e37",weight:4,dashArray:"6 6"}).addTo(map);
+    map.fitBounds(routeLine.getBounds(),{padding:[30,30]})}
+}
+function clearRoute(){document.getElementById("routePanel").innerHTML="";if(routeLine){routeLine.remove();routeLine=null}}
+
 function visible(){
   const q=(document.getElementById("search").value||"").trim().toLowerCase();
   const openOnly=document.getElementById("openNow").checked;
   const myOnly=document.getElementById("myRatedOnly").checked;
   const favOnly=document.getElementById("favOnly").checked;
   const pf=document.getElementById("priceFilter").value;
-  let list=CAFES.filter(c=>matchFilter(c)
+  let list=CAFES.filter(c=>matchFilter(c)&&matchScores(c)&&matchScenario(c)
     &&(areaFilter==="全部區域"||(c.areas||["台大公館"]).includes(areaFilter))
     &&(!openOnly||selectedDate||remainHours(c)>=0)
     &&(!selectedDate||openOnDate(c,selectedDate))
@@ -314,7 +452,7 @@ function render(){
       ${soon?`<div class="soon">⏰ 快打烊：${remainText(c)}</div>`:""}${distText(c)}
       <div class="tags">${(c.areas||["台大公館"]).map(a=>`<span class="tag area">📍 ${esc(a)}</span>`).join("")}${c.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${(c.style||[]).map(t=>`<span class="tag style">${esc(t)}</span>`).join("")}</div>
       <div style="font-size:13px">${esc(c.intro||c.note||"")}</div>
-      <div class="price">${esc(priceText(c))}</div>
+      <div class="price">${esc(priceText(c))}</div>${dimLineHtml(c)}
       ${myRatingHtml(c,true)}
       ${c.warn?`<div class="warn ${c.limit?"limit":""}">${esc(c.warn)}</div>`:""}
       ${seatStatusHtml(c,st,r,"空位回報")}${feelAggHtml(r)}
@@ -375,16 +513,16 @@ function fillDetail(id){
 }
 let statsCache={};
 function statsHtml(id){
-  if(isDemo)return "<p>Demo 模式不顯示熱門時段。</p>";
-  const d=statsCache[id];
+  if(isDemo)return "<p>Demo 模式不顯示熱門時段、座位預測與安靜度預報。</p>";
+  const d=statsCache[id], c=CAFES.find(x=>x.id===id);
   if(d===undefined){fetchStats(id);return "<p>載入中…</p>"}
-  if(!d||d.totalReports<5)return `<p>資料不足，累積回報後顯示（目前 ${d?d.totalReports:0} 筆，至少 5 筆才顯示，避免誤導）。</p>`;
+  const extra=(c?predictHtml(c,d):"")+quietForecastHtml(d);
+  if(!d||d.totalReports<5)return `<p>資料不足，累積回報後顯示（目前 ${d?d.totalReports:0} 筆，至少 5 筆才顯示，避免誤導）。</p>`+extra;
   const rows=d.hours.map(h=>{
-    const busy=(h.red*2+h.yellow)/Math.max(1,h.total); // 0=empty .. 2=full
-    const lab=busy>=1.2?"🔴 通常較滿":busy>=0.6?"🟡 普通":"🟢 通常有位";
-    return `<div class="hourRow"><span class="hlab">${String(h.hour).padStart(2,"0")}:00</span><span class="bar"><i style="width:${Math.round(busy/2*100)}%"></i></span><span>${lab}（${h.total} 筆）</span></div>`;
+    const busy=busyScore(h);
+    return `<div class="hourRow"><span class="hlab">${String(h.hour).padStart(2,"0")}:00</span><span class="bar"><i style="width:${Math.round(busy/2*100)}%"></i></span><span>${busyLabel(busy)}（${h.total} 筆）</span></div>`;
   }).join("");
-  return rows+`<p class="src">依歷史空位回報按台北時間分時統計，共 ${d.totalReports} 筆；回報少時僅供參考。</p>`;
+  return rows+`<p class="src">依歷史空位回報按台北時間分時統計，共 ${d.totalReports} 筆；回報少時僅供參考。</p>`+extra;
 }
 async function fetchStats(id){
   statsCache[id]=null;
@@ -457,7 +595,7 @@ function toggleDemo(){
   else fetchReports();
 }
 (()=>{const dp=document.getElementById("datePick");dp.min=taipeiDateStr(0);dp.max=taipeiDateStr(30);dp.value=taipeiDateStr(0)})();
-renderAreaFilters();renderFilters();initMap();render();fetchReports();fetchWeather(false);
+renderAreaFilters();renderFilters();renderScenarios();renderScorePanel();initMap();render();fetchReports();fetchWeather(false);
 setInterval(fetchReports,30000);
 setInterval(render,30000);
 </script>

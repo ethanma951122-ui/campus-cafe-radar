@@ -100,3 +100,5 @@ Cloudflare 端可邀請協作者為此 Worker 的 Individual Workers Editor，
 新店 id 需同時出現在該檔才會被接受），改完執行
 `python3 scripts/check_hours_sync.py` 確認前後端時間一致，並附上資料來源；
 營業時間等資訊若來源互相矛盾，請保留卡片上的警告文字，不要直接寫死。
+
+<!-- Workers Builds reconnect verification: 2026-12-22 -->

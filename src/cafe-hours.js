@@ -127,3 +127,16 @@ export const CAFE_HOURS = {
   cafe_125: [[10, 17], [10, 17], [10, 17], [10, 17], [10, 17], [10, 17], [10, 17]], // 興波咖啡 Simple Kaffa（旗艦店）
   cafe_126: [[11, 21.5], [11, 21.5], [11, 21.5], [11, 21.5], [11, 21.5], [11, 21.5], [11, 21.5]], // 莫凡彼咖啡館 Mövenpick Café（誠品忠孝店）
 };
+
+// Is the cafe open at the given instant (epoch ms), in Asia/Taipei time?
+// Taipei is UTC+8 year-round (no DST), so shift and read UTC fields.
+export function isCafeOpen(cafeId, atMs = Date.now()) {
+  const hours = CAFE_HOURS[cafeId];
+  if (!hours) return false;
+  const t = new Date(atMs + 8 * 60 * 60 * 1000);
+  const day = t.getUTCDay();
+  const cur = t.getUTCHours() + t.getUTCMinutes() / 60 + t.getUTCSeconds() / 3600;
+  const today = hours[day], yday = hours[(day + 6) % 7];
+  if (yday && yday[1] > 24 && cur < yday[1] - 24) return true; // overnight spill
+  return Boolean(today && cur >= today[0] && cur < today[1]);
+}
